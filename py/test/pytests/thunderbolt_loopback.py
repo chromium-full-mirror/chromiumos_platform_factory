@@ -248,15 +248,10 @@ class ThunderboltLoopbackTest(test_case.TestCase):
     """Send typeccontrol control command."""
     _first_typec_control = self._first_typec_control
     self._first_typec_control = False
-    mode = {
-        'DP': '0',
-        'TBT': '1',
-        'USB4': '2'
-    }
     try:
       self._dut.CheckCall(
           ['ectool', 'typeccontrol',
-           str(self._usbpd_port), '2', mode['TBT']], log=_first_typec_control)
+           str(self._usbpd_port), 'entermode', 'tbt'], log=_first_typec_control)
     except Exception:
       pass
 
@@ -278,30 +273,30 @@ class ThunderboltLoopbackTest(test_case.TestCase):
             fail_tag: 1
         }
       return False
-    else:
-      if self._muxinfo != outputs:
-        logging.info('%s %r', fail_tag, outputs)
+
+    if self._muxinfo != outputs:
+      logging.info('%s %r', fail_tag, outputs)
+      # yapf: disable
+      self.ui.SetState(  # type: ignore #TODO(b/338318729) Fixit! # pylint: disable=line-too-long
+      # yapf: enable
+          f'Port {int(self._usbpd_port)}<br>{fail_tag} {outputs!r}')
+      self._muxinfo = outputs
+    if self._usbpd_polarity:
+      if outputs['POLARITY'] != self._usbpd_polarity:
         # yapf: disable
-        self.ui.SetState(  # type: ignore #TODO(b/338318729) Fixit! # pylint: disable=line-too-long
+        self.ui.SetInstruction(  # type: ignore #TODO(b/338318729) Fixit! # pylint: disable=line-too-long
         # yapf: enable
-            f'Port {int(self._usbpd_port)}<br>{fail_tag} {outputs!r}')
-        self._muxinfo = outputs
-      if self._usbpd_polarity:
-        if outputs['POLARITY'] != self._usbpd_polarity:
-          # yapf: disable
-          self.ui.SetInstruction(  # type: ignore #TODO(b/338318729) Fixit! # pylint: disable=line-too-long
-          # yapf: enable
-              _('Wrong USB side, please flip over {media}.',
-                media='Loopback card'))
-          return False
-        # yapf: disable
-        self.ui.SetInstruction('')  # type: ignore #TODO(b/338318729) Fixit! # pylint: disable=line-too-long
-        # yapf: enable
-      if outputs['TBT']:
-        return True
-      if outputs['USB']:
-        self._SendTypecControl()
-      return False
+            _('Wrong USB side, please flip over {media}.',
+              media='Loopback card'))
+        return False
+      # yapf: disable
+      self.ui.SetInstruction('')  # type: ignore #TODO(b/338318729) Fixit! # pylint: disable=line-too-long
+      # yapf: enable
+    if outputs['TBT']:
+      return True
+    if outputs['USB']:
+      self._SendTypecControl()
+    return False
 
   def _FindLoopbackPath(self):
     """Returns the loopback card controller path.
