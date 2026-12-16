@@ -39,14 +39,16 @@ Test logic is in touchscreen.js.
 
 Test Procedure
 --------------
-1. Once the test started, it would be set to fullscreen and shows
+1. Remove all fingers and stylus contacts from the touchscreen before the test
+   starts (and lift after completing the pattern).
+2. Once the test starts, it would be set to fullscreen and shows
    `x_segments` x `y_segments` grey blocks.
-2. Draw these blocks green by touching them (or move your stylus to make it
+3. Draw these blocks green by touching them (or move your stylus to make it
    hovering on a block in hover mode) in specified order. Test will pass after
    all blocks being green.
-3. If there is any problem with the touch device, press Escape to abort and
+4. If there is any problem with the touch device, press Escape to abort and
    mark this test failed.
-4. If `timeout_secs` is set and the test couldn't be passed in `timeout_secs`
+5. If `timeout_secs` is set and the test couldn't be passed in `timeout_secs`
    seconds, the test will fail automatically.
 
 Dependency
@@ -109,21 +111,28 @@ If seeing unexpected touch events in `evtest`, here are some thoughts:
 4. Flash touchscreen firmware to a different version. Maybe it's too sensitive.
 """
 
+import logging
 from typing import TYPE_CHECKING, Optional, Union
 
+from cros.factory.test.i18n import _
 from cros.factory.test import state
 from cros.factory.test import test_case
 from cros.factory.test import test_ui
 from cros.factory.test.utils import evdev_utils
 from cros.factory.test.utils import touch_monitor
 from cros.factory.utils.arg_utils import Arg
-
+from cros.factory.utils import sync_utils
+from cros.factory.utils import type_utils
 
 if not TYPE_CHECKING:
   from cros.factory.external.py_lib.evdev import ecodes  # pylint: disable=no-name-in-module
 else:
   import evdev
   ecodes = evdev.ecodes
+
+_CONTACT_RELEASE_TIMEOUT_SECS = 3.0
+_CONTACT_POLL_INTERVAL_SECS = 0.05
+
 
 class StylusMonitor(touch_monitor.SingleTouchMonitor):
   """Stylus monitor."""
@@ -263,44 +272,105 @@ class TouchscreenTest(test_case.TestCase):
                                               evdev_utils.IsTouchscreenDevice)
     self._dispatcher = None
     self._monitor = None
+    self._grabbed = False
+    self._frontend_proxy: Optional[test_ui.JavaScriptProxy] = None
     self._state = state.GetInstance()
     self._SetInternalDisplayRotation(self.args.angle_compensation)
     # Waits the screen rotates, then starts the test.
     self.Sleep(1)
 
-    self._frontend_proxy = self.ui.InitJSTestObject(
-        'TouchscreenTest', self.args.x_segments, self.args.y_segments,
-        self.args.retries, self.args.demo_interval_ms, self.args.e2e_mode,
-        self.args.spiral_mode)
-
   def tearDown(self):
     if self._dispatcher is not None:
       self._dispatcher.Close()
-    if self._device is not None:
-      self._device.ungrab()
-    self._SetInternalDisplayRotation(-1)
+    try:
+      if self._device is not None and self._grabbed:
+        try:
+          self._WaitUntilContactsCleared()
+        finally:
+          self._grabbed = False
+          self._device.ungrab()
+    finally:
+      self._SetInternalDisplayRotation(-1)
 
   def runTest(self):
-    if self.args.timeout_secs:
-      self.ui.StartCountdownTimer(self.args.timeout_secs,
-                                  self._frontend_proxy.FailTest)
-
     if self._device is not None:
+      self._WaitUntilContactsCleared(show_prompt=True)
       self._device = evdev_utils.DeviceReopen(self._device)
       self._device.grab()
+      self._grabbed = True
+
+    frontend_proxy = self.ui.InitJSTestObject(
+        'TouchscreenTest', self.args.x_segments, self.args.y_segments,
+        self.args.retries, self.args.demo_interval_ms, self.args.e2e_mode,
+        self.args.spiral_mode)
+    self._frontend_proxy = frontend_proxy
+
+    if self.args.timeout_secs:
+      self.ui.StartCountdownTimer(self.args.timeout_secs,
+                                  frontend_proxy.FailTest)
+
+    if self._device is not None:
       if self.args.stylus:
         self._monitor = StylusMonitor(
-            self._device, self._frontend_proxy,
+            self._device, frontend_proxy,
             ecodes.BTN_TOOL_PEN if self.args.hover_mode else ecodes.BTN_TOUCH)
       else:
-        self._monitor = TouchscreenMonitor(self._device, self._frontend_proxy)
+        self._monitor = TouchscreenMonitor(self._device, frontend_proxy)
       self._dispatcher = evdev_utils.InputDeviceDispatcher(
           self._device, self._monitor.Handler)
       self._dispatcher.StartDaemon()
 
     self.ui.BindKey(test_ui.ESCAPE_KEY,
-                    lambda unused_event: self._frontend_proxy.FailTest())
+                    lambda unused_event: frontend_proxy.FailTest())
     self.WaitTaskEnd()
+
+  def _HasActiveContact(self) -> bool:
+    """Returns True if the evdev device currently reports an active contact."""
+    if self._device is None:
+      return False
+    if self.args.stylus:
+      stylus_state = touch_monitor.SingleTouchMonitor(self._device).GetState()
+      return any(
+          stylus_state.keys.get(code, False) for code in (
+              ecodes.BTN_TOUCH,
+              ecodes.BTN_TOOL_PEN,
+              ecodes.BTN_TOOL_RUBBER,
+          ))
+    touch_state = touch_monitor.MultiTouchMonitor(self._device).GetState()
+    return bool(touch_state.num_fingers > 0 or
+                touch_state.keys.get(ecodes.BTN_TOUCH, False))
+
+  def _WaitUntilContactsCleared(self, show_prompt: bool = False) -> None:
+    """Waits briefly until no touch or stylus contact is active.
+
+    Avoids acquiring or releasing EVIOCGRAB mid-contact, which can leave
+    Chrome's Ozone evdev input state out of sync with the kernel device.
+
+    Args:
+      show_prompt: Whether to show a prompt in the test UI if an active contact
+        is detected before the wait finishes.
+    """
+    prompt_shown = False
+
+    def _IsIdle() -> bool:
+      nonlocal prompt_shown
+      if not self._HasActiveContact():
+        return True
+      if show_prompt and not prompt_shown:
+        self.ui.SetHTML(
+            _('Please remove all contacts from the touchscreen.'), id='prompt')
+        prompt_shown = True
+      return False
+
+    try:
+      sync_utils.PollForCondition(
+          poll_method=_IsIdle, timeout_secs=_CONTACT_RELEASE_TIMEOUT_SECS,
+          poll_interval_secs=_CONTACT_POLL_INTERVAL_SECS,
+          condition_name='touch/stylus contacts cleared')
+    except type_utils.TimeoutError:
+      logging.warning(
+          'Timed out after %.1fs waiting for touch/stylus contacts to clear; '
+          'continuing anyway.', _CONTACT_RELEASE_TIMEOUT_SECS)
 
   def _SetInternalDisplayRotation(self, degree):
     # degree should be one of [0, 90, 180, 270, -1], where -1 means auto-rotate

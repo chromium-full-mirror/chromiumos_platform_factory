@@ -4,7 +4,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: ChromeOS Factory Software\n"
-"PO-Revision-Date: 2025-04-28 18:38+CST\n"
+"PO-Revision-Date: 2026-12-17 07:21+UTC\n"
 "Last-Translator: ChromeOS Factory Team\n"
 "Language-Team: ChromeOS Factory Team\n"
 "Language: vi-VN\n"
@@ -3147,6 +3147,10 @@ msgid "Please take off your fingers and then press SPACE to start testing..."
 msgstr ""
 "Vui lòng giữ ngón tay tránh xa màn hình cảm ứng và nhấn nút trống để bắt đầu "
 "kiểm tra ..."
+
+#: ../py/test/pytests/touchscreen.py ../py/test/pytests/touchscreen_unittest.py
+msgid "Please remove all contacts from the touchscreen."
+msgstr "Vui lòng bỏ tất cả tiếp xúc khỏi màn hình cảm ứng."
 
 #: ../py/test/pytests/touchscreen_static/touchscreen.js
 msgid "Please start drawing from upper-left corner."
