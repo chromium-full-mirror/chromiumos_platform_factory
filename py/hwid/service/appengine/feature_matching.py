@@ -2,13 +2,16 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+from __future__ import annotations
+
 import abc
 import collections
+from collections.abc import Collection, Iterable, Mapping, MutableMapping, Sequence
 import enum
 import functools
 import hashlib
 import itertools
-from typing import Collection, Iterable, Mapping, MutableMapping, NamedTuple, Optional, Sequence, Set
+from typing import NamedTuple
 
 import device_selection_pb2  # pylint: disable=import-error
 import factory_hwid_feature_requirement_pb2  # pylint: disable=import-error
@@ -94,7 +97,7 @@ class FeatureEnablementStatus(NamedTuple):
   enablement_type: FeatureEnablementType
 
   @classmethod
-  def FromHWIncompliance(cls) -> 'FeatureEnablementStatus':
+  def FromHWIncompliance(cls) -> FeatureEnablementStatus:
     return cls(features.NO_FEATURE_VERSION, FeatureEnablementType.DISABLED)
 
 
@@ -112,12 +115,12 @@ class LegacyPayloadBuilder:
       self, samples: Iterable[device_selection_pb2.DeviceSelectionSample]):
     self._sample_bundle.selection_samples.extend(samples)
 
-  def BuildDeviceSelection(self) -> Optional[str]:
+  def BuildDeviceSelection(self) -> str | None:
     if not self._bundle.selections:
       return None
     return text_format.MessageToString(self._bundle)
 
-  def BuildDeviceSelectionSample(self) -> Optional[str]:
+  def BuildDeviceSelectionSample(self) -> str | None:
     return text_format.MessageToString(self._sample_bundle)
 
 
@@ -130,7 +133,7 @@ class HWIDFeatureMatcher(abc.ABC):
 
   @abc.abstractmethod
   def GenerateLegacyPayload(
-      self) -> Optional[device_selection_pb2.DeviceSelection]:
+      self) -> device_selection_pb2.DeviceSelection | None:
     """Generates the HWID feature requirement payload for feature management.
     """
 
@@ -140,7 +143,7 @@ class HWIDFeatureMatcher(abc.ABC):
     """Generates the feature requirement test data for feature management."""
 
   @abc.abstractmethod
-  def GenerateRMADFeatureEnabledDevicesPayload(self) -> Optional[str]:
+  def GenerateRMADFeatureEnabledDevicesPayload(self) -> str | None:
     """Generates the RMA feature enabled devices payload, or `None` if empty."""
 
   @abc.abstractmethod
@@ -162,7 +165,7 @@ class HWIDFeatureMatcher(abc.ABC):
 
   @property
   @abc.abstractmethod
-  def soft_branded_brand_code_set(self) -> Set[str]:
+  def soft_branded_brand_code_set(self) -> set[str]:
     """A set of brand codes with soft-branded brand codes."""
 
 
@@ -343,13 +346,13 @@ class _HWIDFeatureMatcherImpl(HWIDFeatureMatcher):
     return cls(db, spec)
 
   @functools.cached_property
-  def _soft_branded_legacy_brand_code_set(self) -> Set[str]:
+  def _soft_branded_legacy_brand_code_set(self) -> set[str]:
     return set(brand_code
                for brand_code, p in self._spec.brand_code_permissions.items()
                if p.allow_soft_branded_legacy_units)
 
   @functools.cached_property
-  def soft_branded_brand_code_set(self) -> Set[str]:
+  def soft_branded_brand_code_set(self) -> set[str]:
     return set(brand_code
                for brand_code, p in self._spec.brand_code_permissions.items()
                if p.allow_soft_branded_legacy_units or
@@ -393,7 +396,7 @@ class _HWIDFeatureMatcherImpl(HWIDFeatureMatcher):
     return self._hwid_feature_requirement_payload
 
   def GenerateLegacyPayload(
-      self) -> Optional[device_selection_pb2.DeviceSelection]:
+      self) -> device_selection_pb2.DeviceSelection | None:
     """See base class."""
     if self._spec.feature_version == 0:
       return None
@@ -484,7 +487,7 @@ class _HWIDFeatureMatcherImpl(HWIDFeatureMatcher):
     payload_msg.sample_hwids.sort()
     return [payload_msg] if payload_msg.sample_hwids else []
 
-  def GenerateRMADFeatureEnabledDevicesPayload(self) -> Optional[str]:
+  def GenerateRMADFeatureEnabledDevicesPayload(self) -> str | None:
     """See base class."""
     feature_levels = {
         brand_code: self._spec.feature_version
@@ -694,7 +697,7 @@ def _ToFeatureEnablementPermissionMsg(
 def _PickSelection(
     project: str,
     selection_bundle: device_selection_pb2.SelectionBundle,
-) -> Optional[device_selection_pb2.DeviceSelection]:
+) -> device_selection_pb2.DeviceSelection | None:
   for selection in selection_bundle.selections:
     for profile in selection.hwid_profiles:
       for prefix in profile.prefixes:
@@ -710,8 +713,8 @@ class HWIDFeatureMatcherBuilder:
   def GenerateFeatureMatcherRawSource(
       self,
       feature_version: int,
-      brand_allowed_feature_enablement_types: (
-          Mapping[str, Collection[FeatureEnablementType]]),
+      brand_allowed_feature_enablement_types: Mapping[
+          str, Collection[FeatureEnablementType]],
       hwid_requirement_candidates: features.HWIDRequirementCandidates,
   ) -> str:
     """Converts the device feature information to a loadable raw string.
@@ -807,7 +810,7 @@ class HWIDFeatureMatcherBuilder:
       payload_config: config_data.CLSetting,
       db: db_module.Database,
       commit: str,
-  ) -> Optional[HWIDFeatureMatcher]:
+  ) -> HWIDFeatureMatcher | None:
     """Creates a HWID feature matcher instance from commit of private-overlay.
 
     Args:

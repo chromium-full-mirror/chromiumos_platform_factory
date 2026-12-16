@@ -5,8 +5,9 @@
 
 import abc
 import collections
+from collections.abc import Mapping
 import copy
-from typing import Dict, List, Mapping, NamedTuple, Optional, Set
+from typing import NamedTuple
 
 from cros.factory.hwid.service.appengine.data import avl_metadata_util
 from cros.factory.hwid.service.appengine.data.converter import converter_utils
@@ -70,7 +71,7 @@ class Label(NamedTuple):
   """
   cls: str
   name: str
-  value: Optional[str]
+  value: str | None
 
 
 # A special suffix denotes that the component was erroneously probed despite not
@@ -190,13 +191,13 @@ DBHWIDTouchCase = v3_contents_analyzer.HWIDSectionTouchCase
 class DBEditableSectionAnalysisReport(NamedTuple):
   fingerprint: str
   new_hwid_db_contents_external: hwid_db_data.HWIDDBData
-  new_hwid_db_contents_internal: Optional[hwid_db_data.HWIDDBData]
+  new_hwid_db_contents_internal: hwid_db_data.HWIDDBData | None
   noop_for_external_db: bool
-  validation_errors: List[DBValidationError]
-  precondition_errors: List[DBPreconditionError]
-  lines: List[DBEditableSectionLineAnalysisResult]
-  hwid_components: Dict[str, DBHWIDComponentAnalysisResult]
-  touched_sections: Optional[DBHWIDTouchSections] = None
+  validation_errors: list[DBValidationError]
+  precondition_errors: list[DBPreconditionError]
+  lines: list[DBEditableSectionLineAnalysisResult]
+  hwid_components: dict[str, DBHWIDComponentAnalysisResult]
+  touched_sections: DBHWIDTouchSections | None = None
 
   @property
   def is_change_valid(self):
@@ -205,7 +206,7 @@ class DBEditableSectionAnalysisReport(NamedTuple):
 
 class BundleResourceInfo(NamedTuple):
   fingerprint: str
-  hwid_components: Optional[Dict[str, DBHWIDComponentAnalysisResult]]
+  hwid_components: dict[str, DBHWIDComponentAnalysisResult] | None
 
 
 class BundleInfo(NamedTuple):
@@ -218,7 +219,7 @@ class IBatteryConfigFetcher(abc.ABC):
 
   @abc.abstractmethod
   def FetchContents(self, board: str, project: str,
-                    version: str) -> Optional[bytes]:
+                    version: str) -> bytes | None:
     """Fetches a versioned remote file associated with the given board, project.
 
     Args:
@@ -234,7 +235,7 @@ class IBatteryConfigFetcher(abc.ABC):
     """
 
   @abc.abstractmethod
-  def GetLastVersion(self, board: str, project: str) -> Optional[str]:
+  def GetLastVersion(self, board: str, project: str) -> str | None:
     """Queries the remote host to identify the latest version of the file.
 
     Args:
@@ -254,10 +255,10 @@ class HWIDAction:
   HWID_VERSION: int
 
   def GetBOMAndConfigless(
-      self, hwid_string: str, verbose: Optional[bool] = False,
-      vpg_config: Optional[
-          vpg_config_module.VerificationPayloadGeneratorConfig] = None,
-      require_vp_info: Optional[bool] = False):
+      self, hwid_string: str, verbose: bool | None = False,
+      vpg_config: (
+          vpg_config_module.VerificationPayloadGeneratorConfig | None) = None,
+      require_vp_info: bool | None = False):
     """Get the BOM and configless field for a given HWID.
 
     Args:
@@ -279,10 +280,10 @@ class HWIDAction:
     raise NotSupportedError(
         f'`GetBOMAndConfigless` is not supported in HWID v{self.HWID_VERSION}')
 
-  def EnumerateHWIDs(self, with_classes: Optional[Set[str]] = None,
-                     without_classes: Optional[Set[str]] = None,
-                     with_components: Optional[Set[str]] = None,
-                     without_components: Optional[Set[str]] = None):
+  def EnumerateHWIDs(self, with_classes: set[str] | None = None,
+                     without_classes: set[str] | None = None,
+                     with_components: set[str] | None = None,
+                     without_components: set[str] | None = None):
     """Get a filtered set of HWIDs for the given project.
 
     Args:
@@ -311,10 +312,10 @@ class HWIDAction:
     return self._EnumerateHWIDs(with_classes, without_classes, with_components,
                                 without_components)
 
-  def _EnumerateHWIDs(self, with_classes: Optional[Set[str]],
-                      without_classes: Optional[Set[str]],
-                      with_components: Optional[Set[str]],
-                      without_components: Optional[Set[str]]):
+  def _EnumerateHWIDs(self, with_classes: set[str] | None,
+                      without_classes: set[str] | None,
+                      with_components: set[str] | None,
+                      without_components: set[str] | None):
     """Actual implementation of `EnumerateHWIDs()`."""
     raise NotSupportedError(
         f'`EnumerateHWIDs` is not supported in HWID v{self.HWID_VERSION}')
@@ -332,7 +333,7 @@ class HWIDAction:
         f'`GetComponentsClasses` is not supported in HWID v{self.HWID_VERSION}')
 
   def GetComponents(
-      self, with_classes: Optional[List[str]] = None
+      self, with_classes: list[str] | None = None
   ) -> Mapping[str, Mapping[str, v3_database.ComponentInfo]]:
     """Get a filtered dict of all components for the given project.
 
@@ -380,16 +381,15 @@ class HWIDAction:
 
   def AnalyzeDBEditableSection(
       self,
-      draft_db_editable_section: Optional[hwid_db_data.HWIDDBData],
+      draft_db_editable_section: hwid_db_data.HWIDDBData | None,
       derive_fingerprint_only: bool,
       require_hwid_db_lines: bool,
       vpg_targets_data_manager: vpg_targets_data.VPGTargetsDataManager,
       internal: bool = False,
-      avl_converter: Optional[converter_utils.AVLConverter] = None,
-      hwid_bundle_checksum: Optional[str] = None,
-      avl_metadata_manager: Optional[
-          avl_metadata_util.AVLMetadataManager] = None,
-      device_metadata: Optional[hwid_api_messages_pb2.DeviceMetadata] = None,
+      avl_converter: converter_utils.AVLConverter | None = None,
+      hwid_bundle_checksum: str | None = None,
+      avl_metadata_manager: avl_metadata_util.AVLMetadataManager | None = None,
+      device_metadata: hwid_api_messages_pb2.DeviceMetadata | None = None,
   ) -> DBEditableSectionAnalysisReport:
     """Deep analyzes the HWID DB editable section.
 
@@ -514,7 +514,7 @@ class HWIDAction:
 
   def GenerateBatteryConfigMetadata(
       self, battery_config_fetcher: IBatteryConfigFetcher
-  ) -> Optional[bundles_pb2.BundleMetadata.BatteryConfig]:
+  ) -> bundles_pb2.BundleMetadata.BatteryConfig | None:
     """Generates the battery config metadata."""
     raise NotSupportedError(
         f'`GenerateBatteryConfigMetadata` is not supported in HWID '

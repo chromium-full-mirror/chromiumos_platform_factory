@@ -3,8 +3,9 @@
 # found in the LICENSE file.
 """DLM device component list related utils."""
 
+from collections.abc import Mapping, Sequence
 import itertools
-from typing import Mapping, NamedTuple, Optional, Sequence, Tuple
+from typing import NamedTuple
 
 from cros.factory.hwid.service.appengine.hwid_api_helpers import common_helper
 from cros.factory.hwid.service.appengine.proto import hwid_api_messages_pb2  # pylint: disable=no-name-in-module
@@ -19,7 +20,7 @@ Status = common.ComponentStatus
 
 class AvlInfo(NamedTuple):
   cid: int
-  qid: Optional[int]
+  qid: int | None
   is_subcomp: bool
 
   @classmethod
@@ -29,7 +30,7 @@ class AvlInfo(NamedTuple):
 
 AVL_INFO_ACCEPTOR = common_helper.GenerateAVLInfoAcceptor()
 
-_STATUS_TRANSITION: Mapping[Tuple[str, bool], str] = {
+_STATUS_TRANSITION: Mapping[tuple[str, bool], str] = {
     (Status.unqualified, True): Status.supported,
     (Status.unqualified, False): Status.unsupported,
     (Status.supported, False): Status.deprecated,

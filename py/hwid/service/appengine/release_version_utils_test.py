@@ -5,7 +5,6 @@
 
 import datetime
 import textwrap
-from typing import Optional
 import unittest
 from unittest import mock
 
@@ -40,11 +39,11 @@ class ReleaseVersionManagerTest(unittest.TestCase):
   def _AddPushedReleaseVersionEntries(
       self,
       project: str,
-      stable_milestone: Optional[int] = None,
-      stable_version: Optional[str] = None,
-      lts_milestone: Optional[int] = None,
-      lts_version: Optional[str] = None,
-      updated_time: Optional[datetime.datetime] = None,
+      stable_milestone: int | None = None,
+      stable_version: str | None = None,
+      lts_milestone: int | None = None,
+      lts_version: str | None = None,
+      updated_time: datetime.datetime | None = None,
   ):
     with self._ndb_connector.CreateClientContext():
       release_version_utils.PushedReleaseVersion(
@@ -58,10 +57,10 @@ class ReleaseVersionManagerTest(unittest.TestCase):
 
   def _AddReleaseRepoCommit(
       self,
-      repo_name: Optional[str] = None,
-      milestone: Optional[int] = None,
-      version: Optional[str] = None,
-      commit: Optional[str] = None,
+      repo_name: str | None = None,
+      milestone: int | None = None,
+      version: str | None = None,
+      commit: str | None = None,
   ):
     with self._ndb_connector.CreateClientContext():
       release_version_utils.ReleasedRepoCommit(

@@ -3,7 +3,7 @@
 # found in the LICENSE file.
 """Validator for HWID configs."""
 
-from typing import List, Mapping, Optional
+from collections.abc import Mapping
 
 from cros.factory.hwid.service.appengine.proto import hwid_api_messages_pb2  # pylint: disable=no-name-in-module
 from cros.factory.hwid.service.appengine import verification_payload_generator as vpg_module
@@ -21,7 +21,7 @@ _ENCRYPTION_TEST_KEY = 'TEST_KEY'
 class ValidationError(Exception):
   """An exception class that indicates validation failures."""
 
-  def __init__(self, errors: List[Error]):
+  def __init__(self, errors: list[Error]):
     super().__init__(str(errors))
     self.errors = errors
 
@@ -47,11 +47,11 @@ class HwidValidator:
       raise ValidationError(report.errors)
 
   def ValidateChange(
-      self, hwid_config_contents: str, prev_hwid_config_contents: Optional[str],
+      self, hwid_config_contents: str, prev_hwid_config_contents: str | None,
       vpg_targets: Mapping[
           str, vpg_config_module.VerificationPayloadGeneratorConfig],
-      prev_hwid_config_contents_with_bundle_uuid: Optional[str] = None,
-      device_metadata: Optional[hwid_api_messages_pb2.DeviceMetadata] = None):
+      prev_hwid_config_contents_with_bundle_uuid: str | None = None,
+      device_metadata: hwid_api_messages_pb2.DeviceMetadata | None = None):
     """Validates a HWID config change.
 
     This method validates the current config (strict, i.e. including its

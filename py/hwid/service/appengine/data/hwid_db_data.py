@@ -3,9 +3,9 @@
 # found in the LICENSE file.
 """Functionalities to access / update the HWID DBs in the datastore."""
 
+from collections.abc import Mapping, Sequence
 from concurrent import futures
 import logging
-from typing import Mapping, Optional, Sequence
 
 from google.cloud import ndb
 
@@ -57,8 +57,8 @@ class HWIDDBDataManager:
     self._fs_adapter = fs_adapter
 
   def ListHWIDDBMetadata(
-      self, versions: Optional[Sequence[str]] = None,
-      projects: Optional[Sequence[str]] = None) -> Sequence[HWIDDBMetadata]:
+      self, versions: Sequence[str] | None = None,
+      projects: Sequence[str] | None = None) -> Sequence[HWIDDBMetadata]:
     """Get a list of supported projects.
 
     Args:
@@ -139,7 +139,7 @@ class HWIDDBDataManager:
         repo_metadata.version), path=path, project=repo_metadata.name,
                           commit=commit_id)
 
-  def LoadFeatureMatcherData(self, metadata: HWIDDBMetadata) -> Optional[str]:
+  def LoadFeatureMatcherData(self, metadata: HWIDDBMetadata) -> str | None:
     """Load HWID feature matcher data from the filesystem.
 
     Args:
@@ -163,7 +163,7 @@ class HWIDDBDataManager:
   def _LivePathForBundleMetadata(self, file_id: str) -> str:
     return f'{self._LivePath(file_id)}.bundle_metadata.textproto'
 
-  def LoadBundleMetadataSource(self, metadata: HWIDDBMetadata) -> Optional[str]:
+  def LoadBundleMetadataSource(self, metadata: HWIDDBMetadata) -> str | None:
     """Loads HWID bundle metadata from the filesystem.
 
     Args:
@@ -268,10 +268,10 @@ class HWIDDBDataManager:
                 self._LivePath(hwid_metadata.path, internal=True))
 
   def RegisterProjectForTest(self, board: str, project: str, version: str,
-                             hwid_db: Optional[HWIDDBData],
+                             hwid_db: HWIDDBData | None,
                              commit_id: str = 'TEST-COMMIT-ID',
-                             hwid_db_internal: Optional[HWIDDBData] = None,
-                             feature_matcher_source: Optional[str] = None):
+                             hwid_db_internal: HWIDDBData | None = None,
+                             feature_matcher_source: str | None = None):
     """Append a HWID data into the datastore.
 
     Args:
@@ -332,7 +332,7 @@ class HWIDDBDataManager:
 
   def _LoadProjectFiles(
       self, hwid_repo_view: hwid_repo.HWIDRepoView,
-      hwid_metadata: HWIDDBMetadata) -> Mapping[str, Optional[str]]:
+      hwid_metadata: HWIDDBMetadata) -> Mapping[str, str | None]:
     hwid_db_name = hwid_metadata.project
     live_file_id = hwid_metadata.path
     if hwid_metadata.version == '2':

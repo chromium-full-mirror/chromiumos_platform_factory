@@ -2,9 +2,11 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+from __future__ import annotations
+
 import base64
 import collections
-import collections.abc
+from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
 import contextlib
 import datetime
 import enum
@@ -16,7 +18,7 @@ import logging
 import os
 import re
 import time
-from typing import Any, DefaultDict, Deque, MutableMapping, MutableSequence, NamedTuple, Optional, Sequence, Tuple, Union
+from typing import Any, NamedTuple
 import urllib.parse
 
 # yapf: disable
@@ -145,16 +147,14 @@ def _CreatePoolManager(cookie: str = '', content_type: str = '',
 def _InvokeGerritAPI(
     method: str,
     url: str,
-    params: Optional[Sequence[Tuple[str, str]]] = None,
+    params: Sequence[tuple[str, str]] | None = None,
     auth_cookie: str = '',
     content_type: str = '',
     body: bytes = b'',
-    json_body: Optional[Any] = None,
+    json_body: Any | None = None,
     return_resp: bool = False,
     accept_not_found: bool = False,
-    # yapf: disable
-) -> Union[type(None), bytes, http.client.HTTPResponse]:  # type: ignore #TODO(b/338318729) Fixit! # pylint: disable=line-too-long
-  # yapf: enable
+) -> bytes | urllib3.BaseHTTPResponse | None:
   """Invokes a Gerrit API endpoint and returns the response in bytes.
 
   Args:
@@ -206,9 +206,9 @@ def _InvokeGerritAPI(
 
 
 def _InvokeGerritAPIJSON(method: str, url: str,
-                         params: Optional[Sequence[Tuple[str, str]]] = None,
-                         auth_cookie: str = '', json_body: Optional[Any] = None,
-                         response_schema: Optional[schema.AbstractType] = None):
+                         params: Sequence[tuple[str, str]] | None = None,
+                         auth_cookie: str = '', json_body: Any | None = None,
+                         response_schema: schema.AbstractType | None = None):
   """Invokes a Gerrit API endpoint and returns the response payload in JSON.
 
   Args:
@@ -251,8 +251,8 @@ class GitUtilNoModificationException(GitUtilException):
   """Raised if no modification is made for commit."""
 
 
-def _LookupTreePath(repo: 'MemoryRepo',
-                    path: Union[str, bytes]) -> Tuple[int, bytes]:
+def _LookupTreePath(repo: MemoryRepo,
+                    path: str | bytes) -> tuple[int, bytes]:
   """Resolves a path in the HEAD tree of `repo`."""
   head_commit = repo[HEAD]
   root = repo[head_commit.tree]
@@ -283,7 +283,7 @@ class GitFilesystemAdapter(filesystem_adapter.IFileSystemAdapter):
     return cls.EXCEPTION_MAPPER
 
   def _ReadFile(self, path: str,
-                encoding: Optional[str] = 'utf-8') -> Union[str, bytes]:
+                encoding: str | None = 'utf-8') -> str | bytes:
     """See base class."""
     try:
       mode, sha = _LookupTreePath(self._memory_repo, path)
@@ -296,14 +296,14 @@ class GitFilesystemAdapter(filesystem_adapter.IFileSystemAdapter):
       return str(data, encoding=encoding)
     return data
 
-  def _WriteFile(self, path: str, content: Union[str, bytes],
-                 encoding: Optional[str] = 'utf-8'):
+  def _WriteFile(self, path: str, content: str | bytes,
+                 encoding: str | None = 'utf-8'):
     raise NotImplementedError('GitFilesystemAdapter is read-only.')
 
   def _DeleteFile(self, path: str):
     raise NotImplementedError('GitFilesystemAdapter is read-only.')
 
-  def _ListFiles(self, prefix: Optional[str] = None) -> Sequence[str]:
+  def _ListFiles(self, prefix: str | None = None) -> Sequence[str]:
     """See base class."""
     if prefix is None:
       prefix = ''
@@ -484,7 +484,7 @@ class MemoryRepo(dw_repo.MemoryRepo):  # pylint: disable=abstract-method
     self.object_store.add_object(cur)
 
   def delete_files(self, file_paths: Sequence[str],
-                   tree: Optional[dw_objects.Tree] = None) -> dw_objects.Tree:
+                   tree: dw_objects.Tree | None = None) -> dw_objects.Tree:
     """Deletes files from repository.
 
     Args:
@@ -532,7 +532,7 @@ class MemoryRepo(dw_repo.MemoryRepo):  # pylint: disable=abstract-method
       yield (name.decode(), mode,
              obj.data if obj.type_name == b'blob' else None)
 
-  def check_path_existence(self, path: Union[str, bytes]) -> bool:
+  def check_path_existence(self, path: str | bytes) -> bool:
     """Checks if the path exists in the repository.
 
     Args:
@@ -581,24 +581,24 @@ def CreateOrPatchCL(
     gerrit_review_url: str,
     auth_cookie: str,
     branch: str,
-    new_files: Sequence[Tuple[str, int, Union[str, bytes]]],
+    new_files: Sequence[tuple[str, int, str | bytes]],
     author: str,
     committer: str,
     commit_msg: str,
     is_prod_env: bool,
     *,
-    change_id: Optional[str] = None,
-    reviewers: Optional[Sequence[str]] = None,
-    cc: Optional[Sequence[str]] = None,
+    change_id: str | None = None,
+    reviewers: Sequence[str] | None = None,
+    cc: Sequence[str] | None = None,
     bot_commit: bool = False,
     commit_queue: bool = False,
-    repo: Optional[MemoryRepo] = None,
-    topic: Optional[str] = None,
+    repo: MemoryRepo | None = None,
+    topic: str | None = None,
     verified: int = 0,
     auto_submit: bool = False,
     rubber_stamper: bool = False,
-    hashtags: Optional[Sequence[str]] = None,
-    files_to_delete: Optional[Sequence[str]] = None,
+    hashtags: Sequence[str] | None = None,
+    files_to_delete: Sequence[str] | None = None,
 ):
   """Creates or patches a CL from adding files in specified location.
 
@@ -681,7 +681,7 @@ def CreateOrPatchCL(
       errstream=stderr,
       pool_manager=_CreatePoolManager(cookie=repo.auth_cookie))
   ref_status = getattr(push_result, 'ref_status', None)
-  if isinstance(ref_status, collections.abc.Mapping):
+  if isinstance(ref_status, Mapping):
     failed_refs = {
         ref.decode('utf-8', 'replace') if isinstance(ref, bytes) else ref: err
         for ref, err in ref_status.items()
@@ -766,10 +766,10 @@ def GetCommitId(gerrit_review_url, project, branch=None, auth_cookie=''):
                            interval_sec=DEFAULT_DELAY_SEC,
                            exceptions_to_catch=[GitUtilException], reraise=True)
 def GetFileContent(gerrit_review_url: str, project: str, path: str,
-                   commit_id: Optional[str] = None,
-                   change_id: Optional[str] = None,
-                   branch: Optional[str] = None, auth_cookie: str = '',
-                   optional: bool = False) -> Optional[bytes]:
+                   commit_id: str | None = None,
+                   change_id: str | None = None,
+                   branch: str | None = None, auth_cookie: str = '',
+                   optional: bool = False) -> bytes | None:
   """Gets file content on Gerrit.
 
   Uses the gerrit API to get the file content.  If commit_id is specified
@@ -854,7 +854,7 @@ class CLComment(NamedTuple):
     email: The comment author if the server provides such info.
     message: The raw comment message.
   """
-  email: Optional[str]
+  email: str | None
   message: str
 
 
@@ -869,8 +869,8 @@ class CLCommentThread(NamedTuple):
       targets the patch set.
     comments: The comment thread.
   """
-  path: Optional[str]
-  context: Optional[str]
+  path: str | None
+  context: str | None
   comments: Sequence[CLComment]
 
 
@@ -886,9 +886,9 @@ class CLMessage(NamedTuple):
   """
   time: datetime.datetime
   message: str
-  author_name: Optional[str]
-  author_email: Optional[str]
-  revision_number: Optional[int]
+  author_name: str | None
+  author_email: str | None
+  revision_number: int | None
 
 
 class CLInfo(NamedTuple):
@@ -897,15 +897,15 @@ class CLInfo(NamedTuple):
   subject: str
   status: CLStatus
   hashtags: Sequence[str]
-  review_status: Optional[CLReviewStatus]
-  mergeable: Optional[bool]
+  review_status: CLReviewStatus | None
+  mergeable: bool | None
   created_time: datetime.datetime
-  comment_threads: Optional[Sequence[CLCommentThread]]
-  bot_commit: Optional[bool]
-  commit_queue: Optional[bool]
-  parent_cl_ids: Optional[Sequence[Tuple[int, str]]]
-  verified: Optional[bool]
-  messages: Optional[Sequence[CLMessage]]
+  comment_threads: Sequence[CLCommentThread] | None
+  bot_commit: bool | None
+  commit_queue: bool | None
+  parent_cl_ids: Sequence[tuple[int, str]] | None
+  verified: bool | None
+  messages: Sequence[CLMessage] | None
 
 
 def _ConvertGerritTimestamp(timestamp) -> datetime.datetime:
@@ -1029,7 +1029,7 @@ def _ConvertCodeReviewLabelsToCLReviewStatus(code_review_labels):
 _PATCHSET_LEVEL_COMMENT_PATH = '/PATCHSET_LEVEL'
 
 
-def _ConvertCommentInfoJSONToContext(comment_info_json) -> Optional[str]:
+def _ConvertCommentInfoJSONToContext(comment_info_json) -> str | None:
   path = comment_info_json.get('path')
   if not path:
     return None
@@ -1045,7 +1045,7 @@ def _ConvertCommentInfoJSONToContext(comment_info_json) -> Optional[str]:
 
 def GetCLInfo(
     review_host: str,
-    change_id: Union[int, str],
+    change_id: int | str,
     auth_cookie: str = '',
     include_mergeable: bool = False,
     include_review_status: bool = False,
@@ -1075,7 +1075,7 @@ def GetCLInfo(
   @sync_utils.RetryDecorator(
       max_attempt_count=DEFAULT_RETRY_COUNT, interval_sec=DEFAULT_DELAY_SEC,
       exceptions_to_catch=[GitUtilException], reraise=True)
-  def _GetChangeInfo(scope: str, params: Sequence[Tuple[str, str]],
+  def _GetChangeInfo(scope: str, params: Sequence[tuple[str, str]],
                      response_schema: schema.AbstractType):
     resp = _InvokeGerritAPIJSON('GET', f'{base_url}{scope}', params,
                                 auth_cookie=auth_cookie,
@@ -1083,7 +1083,7 @@ def GetCLInfo(
     gerrit_resps.append(resp)
     return resp
 
-  def _GetCLMergeableInfo(cl_status: CLStatus) -> Optional[bool]:
+  def _GetCLMergeableInfo(cl_status: CLStatus) -> bool | None:
     if not include_mergeable:
       return None
     if cl_status != CLStatus.NEW:
@@ -1092,7 +1092,7 @@ def GetCLInfo(
                                             _MERGEABLE_INFO)
     return cl_mergeable_info_json['mergeable']
 
-  def _GetCLReviewStatus(change_info_json) -> Optional[CLReviewStatus]:
+  def _GetCLReviewStatus(change_info_json) -> CLReviewStatus | None:
     if not include_review_status:
       return None
     code_review_labels = change_info_json.get('labels', {}).get(_CODE_REVIEW)
@@ -1100,7 +1100,7 @@ def GetCLInfo(
       raise GitUtilException('The Code-Review labels are missing.')
     return _ConvertCodeReviewLabelsToCLReviewStatus(code_review_labels)
 
-  def _GetCLVerified(change_info_json) -> Optional[bool]:
+  def _GetCLVerified(change_info_json) -> bool | None:
     if not include_review_status:
       return None
     verified_labels = change_info_json.get('labels', {}).get(_VERIFIED, {})
@@ -1115,27 +1115,27 @@ def GetCLInfo(
         if vote.get('_account_id') != owner_id)
     return verified and not rejected
 
-  def _GetBotApprovalStatus(change_info_json) -> Optional[bool]:
+  def _GetBotApprovalStatus(change_info_json) -> bool | None:
     if not include_review_status:
       return None
     bot_commit_labels = change_info_json.get('labels', {}).get(_BOT_COMMIT, {})
     return bool(bot_commit_labels.get('approved'))
 
-  def _GetCommitQueueStatus(change_info_json) -> Optional[bool]:
+  def _GetCommitQueueStatus(change_info_json) -> bool | None:
     if not include_review_status:
       return None
     cq_labels = change_info_json.get('labels', {}).get(_COMMIT_QUEUE, {})
     return bool(cq_labels.get('approved'))
 
-  def _GetParentCLIDs(commit_id: str) -> Optional[Sequence[Tuple[int, str]]]:
+  def _GetParentCLIDs(commit_id: str) -> Sequence[tuple[int, str]] | None:
     if not include_review_status:
       return None
     related_cls_info = _GetChangeInfo('/revisions/current/related', [],
                                       _RELATED_CHANGES_INFO)
 
-    parent_cids: DefaultDict[str, MutableSequence[str]] = (
+    parent_cids: collections.defaultdict[str, MutableSequence[str]] = (
         collections.defaultdict(list))
-    related_cl_ids: MutableMapping[str, Tuple[int, str]] = {}
+    related_cl_ids: MutableMapping[str, tuple[int, str]] = {}
     for related_cl in related_cls_info['changes']:
       commit = related_cl['commit']
       related_cl_ids[commit['commit']] = (related_cl['_change_number'],
@@ -1144,9 +1144,9 @@ def GetCLInfo(
           c['commit'] for c in commit['parents'])
 
     # Use BFS to collect all parent CL numbers from all related CLs.
-    q: Deque[str] = collections.deque()
+    q: collections.deque[str] = collections.deque()
     q.append(commit_id)
-    parent_cl_ids: MutableSequence[Tuple[int, str]] = []
+    parent_cl_ids: MutableSequence[tuple[int, str]] = []
     while q:
       cid = q.popleft()
       for parent_commit_id in parent_cids[cid]:
@@ -1156,7 +1156,7 @@ def GetCLInfo(
 
     return parent_cl_ids
 
-  def _GetCLCommentThread() -> Optional[Sequence[CLCommentThread]]:
+  def _GetCLCommentThread() -> Sequence[CLCommentThread] | None:
     if not include_comment_thread:
       return None
     comment_json_of_path = _GetChangeInfo(
@@ -1215,7 +1215,7 @@ def GetCLInfo(
 
     return root_comment_threads
 
-  def _GetCLMessages() -> Optional[Sequence[CLMessage]]:
+  def _GetCLMessages() -> Sequence[CLMessage] | None:
     if not include_messages:
       return None
     messages_json = _GetChangeInfo('/messages', [],
@@ -1266,8 +1266,8 @@ def UpdateHashTags(
     review_host: str,
     auth_cookie: str,
     cl_number: int,
-    add_hashtags: Optional[Sequence[str]] = None,
-    remove_hashtags: Optional[Sequence[str]] = None,
+    add_hashtags: Sequence[str] | None = None,
+    remove_hashtags: Sequence[str] | None = None,
 ):
   """Updates hashtags of a given CL.
 
@@ -1333,8 +1333,8 @@ def ReviewCL(
     approval_case: ApprovalCase,
     is_prod_env: bool,
     *,
-    reviewers: Optional[Sequence[str]] = None,
-    ccs: Optional[Sequence[str]] = None,
+    reviewers: Sequence[str] | None = None,
+    ccs: Sequence[str] | None = None,
 ):
   """Reviews a CL.
 
@@ -1379,7 +1379,7 @@ def ReviewCL(
 
 
 def AbandonCL(review_host, auth_cookie, change_id,
-              reason: Optional[str] = None):
+              reason: str | None = None):
   """Abandons a CL
 
   Args:
@@ -1402,7 +1402,7 @@ def AbandonCL(review_host, auth_cookie, change_id,
 
 
 def RebaseCL(review_host: str, change_id: str, auth_cookie: str = '',
-             force=False) -> Optional[Sequence[str]]:
+             force=False) -> Sequence[str] | None:
   """Rebases a CL.
 
 
@@ -1534,7 +1534,7 @@ _FILE_LOG_SCHEMA = schema.FixedDict(
 
 def GetLastMergedChangeCommit(gitiles_url: str, project: str, path: str,
                               revisions: str,
-                              auth_cookie: str = '') -> Optional[str]:
+                              auth_cookie: str = '') -> str | None:
   """Gets the commit ID of the last merged change that modifies the file.
 
   Note that removing the file also counts.

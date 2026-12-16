@@ -3,8 +3,11 @@
 # found in the LICENSE file.
 """Classes for config data and the data-only config singleton."""
 
+from __future__ import annotations
+
+from collections.abc import Sequence
 import os
-from typing import NamedTuple, Optional, Sequence
+from typing import NamedTuple
 
 import yaml
 
@@ -39,9 +42,9 @@ class CLSetting(NamedTuple):
   repo_host: str
   project: str
   prefix: str
-  branch: Optional[str] = None
-  topic: Optional[str] = None
-  hashtags: Optional[Sequence[str]] = None
+  branch: str | None = None
+  topic: str | None = None
+  hashtags: Sequence[str] | None = None
 
 
 class AVLMetadataSetting(NamedTuple):
@@ -49,13 +52,14 @@ class AVLMetadataSetting(NamedTuple):
   cl_setting: CLSetting
   secret_var_namespace: str
   avl_metadata_topic: str
-  avl_metadata_cl_ccs: Optional[Sequence[str]] = None
+  avl_metadata_cl_ccs: Sequence[str] | None = None
 
   @classmethod
   def CreateInstance(
       cls, dryrun_upload: bool, secret_var_namespace: str,
       avl_metadata_topic: str,
-      avl_metadata_cl_ccs: Optional[Sequence[str]]) -> 'AVLMetadataSetting':
+      avl_metadata_cl_ccs: Sequence[str] | None
+  ) -> AVLMetadataSetting:
     """Creates a setting of AVLMetadata for creating new CLs.
 
     Args:

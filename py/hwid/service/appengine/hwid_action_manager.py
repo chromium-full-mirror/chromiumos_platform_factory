@@ -3,8 +3,8 @@
 # found in the LICENSE file.
 
 import abc
+from collections.abc import Collection, MutableMapping, Sequence
 import logging
-from typing import Collection, MutableMapping, Optional, Sequence, Set, Union
 
 from cros.factory.hwid.service.appengine.data import hwid_db_data
 from cros.factory.hwid.service.appengine import hwid_action
@@ -36,7 +36,7 @@ class IHWIDDataCacher(abc.ABC):
   """Caches data per HWID project for easily invalidation."""
 
   @abc.abstractmethod
-  def ClearCache(self, proj: Optional[str] = None):
+  def ClearCache(self, proj: str | None = None):
     """Clears cache by project name.
 
     Args:
@@ -49,9 +49,9 @@ class IInstanceFactory(abc.ABC):
   @abc.abstractmethod
   def CreateHWIDPreprocData(
       self, metadata: _HWIDDBMetadata, raw_db: _HWIDDBData,
-      raw_db_internal: Optional[_HWIDDBData] = None,
-      feature_matcher_source: Optional[str] = None,
-      bundle_metadata_source: Optional[str] = None) -> _HWIDPreprocData:
+      raw_db_internal: _HWIDDBData | None = None,
+      feature_matcher_source: str | None = None,
+      bundle_metadata_source: str | None = None) -> _HWIDPreprocData:
     """Creates the correct instance of `HWIDPreprocData` for the given DB info.
 
     Args:
@@ -91,9 +91,9 @@ class InstanceFactoryImpl(IInstanceFactory):
 
   def CreateHWIDPreprocData(
       self, metadata: _HWIDDBMetadata, raw_db: _HWIDDBData,
-      raw_db_internal: Optional[_HWIDDBData] = None,
-      feature_matcher_source: Optional[str] = None,
-      bundle_metadata_source: Optional[str] = None) -> _HWIDPreprocData:
+      raw_db_internal: _HWIDDBData | None = None,
+      feature_matcher_source: str | None = None,
+      bundle_metadata_source: str | None = None) -> _HWIDPreprocData:
     if metadata.version == '2':
       logging.debug('Processing as version 2 file.')
       return hwid_preproc_data.HWIDV2PreprocData(metadata.project, raw_db)
@@ -154,8 +154,9 @@ class InMemoryCachedHWIDActionGetter(IHWIDActionGetter):
 
   _ErrorClasses = (ProjectNotFoundError, ProjectNotSupportedError,
                    ProjectUnavailableError)
-  _ErrorType = Union[ProjectNotFoundError, ProjectNotSupportedError,
-                     ProjectUnavailableError]
+  _ErrorType = (
+      ProjectNotFoundError | ProjectNotSupportedError
+      | ProjectUnavailableError)
 
   def __init__(self, hwid_action_getter: IHWIDActionGetter):
     """Initializer.
@@ -193,7 +194,7 @@ class HWIDActionManager(IHWIDActionGetter):
       hwid_db_data_manager: hwid_db_data.HWIDDBDataManager,
       preproc_data_memcache_adapter: memcache_adapter.MemcacheAdapter,
       hwid_data_cachers: Collection[IHWIDDataCacher],
-      instance_factory: Optional[IInstanceFactory] = None,
+      instance_factory: IInstanceFactory | None = None,
   ):
     self._hwid_db_data_manager = hwid_db_data_manager
     self._preproc_data_memcache_adapter = preproc_data_memcache_adapter
@@ -263,7 +264,7 @@ class HWIDActionManager(IHWIDActionGetter):
       raise ProjectUnavailableError(str(ex)) from ex
 
   def ReloadMemcacheCacheFromFiles(
-      self, limit_models: Optional[Sequence[str]] = None):
+      self, limit_models: Sequence[str] | None = None):
     """For every known project, load its info into the cache.
 
     Args:
@@ -306,7 +307,7 @@ class HWIDActionManager(IHWIDActionGetter):
         hwid_data_cacher.ClearCache(proj)
 
   def GetHWIDPreprocDataFromCache(self,
-                                  project: str) -> Optional[_HWIDPreprocData]:
+                                  project: str) -> _HWIDPreprocData | None:
     """Get the HWID file data from memcache.
 
     Args:
@@ -355,7 +356,7 @@ class HWIDActionManager(IHWIDActionGetter):
       return True
     return False
 
-  def ListProjects(self) -> Set[str]:
+  def ListProjects(self) -> set[str]:
     """Lists all available projects in a set."""
     metadata_list = self._hwid_db_data_manager.ListHWIDDBMetadata()
     return {m.project

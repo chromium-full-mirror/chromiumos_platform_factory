@@ -4,7 +4,7 @@
 
 import collections
 import logging
-from typing import List, NamedTuple, Optional, Tuple
+from typing import NamedTuple
 
 from cros.factory.hwid.v3 import bom as v3_bom
 
@@ -13,10 +13,10 @@ class SKU(NamedTuple):
   """A holder of SKU related information."""
   sku_str: str
   project: str
-  cpu: Optional[str]
+  cpu: str | None
   memory_str: str
   total_bytes: int
-  warnings: List[str]
+  warnings: list[str]
 
 
 class SKUHelper:
@@ -24,7 +24,7 @@ class SKUHelper:
   def __init__(self, decoder_data_manager):
     self._decoder_data_manager = decoder_data_manager
 
-  def GetTotalRAMFromHWIDData(self, drams) -> Tuple[str, int, List[str]]:
+  def GetTotalRAMFromHWIDData(self, drams) -> tuple[str, int, list[str]]:
     """Convert a list of DRAM string into a total number of bytes integer."""
     # v3_bom.RamSize is compatible with HWIDv2
     total_ram = v3_bom.RamSize(byte_count=0)
@@ -56,7 +56,7 @@ class SKUHelper:
     if configless and 'memory' in configless:
       memory_str = str(configless['memory']) + 'GB'
       total_bytes = configless['memory'] * 1024 * 1024 * 1024
-      warnings: List[str] = []
+      warnings: list[str] = []
     else:
       memory_str, total_bytes, warnings = self.GetTotalRAMFromHWIDData(
           components['dram'])

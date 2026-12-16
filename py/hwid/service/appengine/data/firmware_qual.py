@@ -3,8 +3,8 @@
 # found in the LICENSE file.
 """Firmware qualification related utils."""
 
+from collections.abc import Mapping, Sequence
 import re
-from typing import Mapping, Sequence, Set
 
 from cros.factory.hwid.service.appengine.proto import hwid_api_messages_pb2  # pylint: disable=no-name-in-module
 from cros.factory.hwid.v3 import common
@@ -16,8 +16,8 @@ FirmwareQual = hwid_api_messages_pb2.FirmwareQual
 
 def _GetBundleUUIDsByBuildVersion(
     firmware_quals: Sequence[FirmwareQual],
-    ro_main_firmware_comps: Mapping[str, database.ComponentInfo]) -> Set[str]:
-  bundle_uuids: Set[str] = set()
+    ro_main_firmware_comps: Mapping[str, database.ComponentInfo]) -> set[str]:
+  bundle_uuids: set[str] = set()
   build_versions = {q.build_version
                     for q in firmware_quals}
   pattern = re.compile(r'(?:google_\w+\.)?(\d+\.\d+\.\d+)', flags=re.I)

@@ -2,12 +2,12 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+from collections.abc import Callable
 import fnmatch
 import math
 import re
 import tempfile
 import time
-from typing import Callable, Optional
 
 from cros.factory.hwid.service.appengine.data import avl_metadata_util
 from cros.factory.hwid.service.appengine.data import config_data
@@ -35,7 +35,7 @@ class FakeMemcacheAdapter(memcache_adapter.IMemcacheAdapter):
     self._data.clear()
     self._expiry.clear()
 
-  def Put(self, key, value, expiry: Optional[int] = None):
+  def Put(self, key, value, expiry: int | None = None):
     self._data[key] = value
     if expiry is not None:
       self._expiry[key] = time.time() + expiry
@@ -85,9 +85,9 @@ class FakeHWIDInstanceFactory(hwid_action_manager.IInstanceFactory):
     raise hwid_action_manager.ProjectUnavailableError
 
   def CreateHWIDPreprocData(self, metadata, raw_db,
-                            raw_db_internal: Optional[str] = None,
-                            feature_matcher_source: Optional[str] = None,
-                            bundle_metadata_source: Optional[str] = None):
+                            raw_db_internal: str | None = None,
+                            feature_matcher_source: str | None = None,
+                            bundle_metadata_source: str | None = None):
     return FakeHWIDPreprocData(metadata.project, raw_db, raw_db_internal,
                                feature_matcher_source, bundle_metadata_source)
 
@@ -152,15 +152,15 @@ class FakeModuleCollection:
       self,
       project: str,
       version: int,
-      raw_db: Optional[hwid_db_data.HWIDDBData],
+      raw_db: hwid_db_data.HWIDDBData | None,
       *,
-      board: Optional[str] = None,
-      hwid_action: Optional[hwid_action_module.HWIDAction] = None,
-      hwid_action_factory: Optional[Callable[
-          [FakeHWIDPreprocData], hwid_action_module.HWIDAction]] = None,
+      board: str | None = None,
+      hwid_action: hwid_action_module.HWIDAction | None = None,
+      hwid_action_factory: Callable[
+          [FakeHWIDPreprocData], hwid_action_module.HWIDAction] | None = None,
       commit_id: str = 'TEST-COMMIT-ID',
-      raw_db_internal: Optional[hwid_db_data.HWIDDBData] = None,
-      feature_matcher_source: Optional[str] = None,
+      raw_db_internal: hwid_db_data.HWIDDBData | None = None,
+      feature_matcher_source: str | None = None,
   ):
     """Specifies the behavior of the fake modules.
 

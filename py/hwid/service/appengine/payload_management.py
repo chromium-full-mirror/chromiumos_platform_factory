@@ -5,13 +5,14 @@
 
 import abc
 import collections
+from collections.abc import Collection, Mapping, Sequence
 import hashlib
 import logging
 import os
 import os.path
 import re
 import textwrap
-from typing import Collection, Mapping, NamedTuple, Optional, Sequence
+from typing import NamedTuple
 
 from cros.factory.hwid.service.appengine.data import cl_upload_config
 from cros.factory.hwid.service.appengine.data import config_data as config_data_module
@@ -102,7 +103,7 @@ class PayloadManager(abc.ABC):
 
   @abc.abstractmethod
   def _GeneratePayloads(self, board: str, models: Collection[str],
-                        skip_model_check: bool = False) -> Optional[_Payload]:
+                        skip_model_check: bool = False) -> _Payload | None:
     """Generates payloads.
 
     Args:
@@ -141,12 +142,12 @@ class PayloadManager(abc.ABC):
   @abc.abstractmethod
   def _GetCLMessage(self, board: str, models: Collection[str],
                     payload: _Payload, hwid_commit: str,
-                    hwid_prev_commit: Optional[str]) -> str:
+                    hwid_prev_commit: str | None) -> str:
     """Returns the CL message."""
 
   @abc.abstractmethod
-  def _PostUpdate(self, board: str, models: Collection[str], change_id: str,
-                  payload: _Payload):
+  def _PostUpdate(self, board: str, models: Collection[str],
+                  change_id: str, payload: _Payload):
     """Runs additional operations after the CL is created.
 
     Override this function to run additional operations after the CL is created,
@@ -306,7 +307,7 @@ class _BaseFeatureEnablementPayloadManager(PayloadManager):
 
   def _GetCLMessage(self, board: str, models: Collection[str],
                     payload: _Payload, hwid_commit: str,
-                    hwid_prev_commit: Optional[str]) -> str:
+                    hwid_prev_commit: str | None) -> str:
     """See base class."""
 
     generated_models = (
@@ -334,8 +335,8 @@ class _BaseFeatureEnablementPayloadManager(PayloadManager):
         This CL is driven by the following HWID repository update:
     """) + textwrap.indent(verification_command, '  ')
 
-  def _PostUpdate(self, board: str, models: Collection[str], change_id: str,
-                  payload: _Payload):
+  def _PostUpdate(self, board: str, models: Collection[str],
+                  change_id: str, payload: _Payload):
     self._cl_upload_manager.SetLatestPayloadHash(payload.hash_value,
                                                  board=board)
 
@@ -344,7 +345,7 @@ class HWIDSelectionPayloadManager(_BaseFeatureEnablementPayloadManager):
   """A class managing payloads for HWID selection generated from HWID DB."""
 
   def _GeneratePayloads(self, board: str, models: Collection[str],
-                        skip_model_check: bool = False) -> Optional[_Payload]:
+                        skip_model_check: bool = False) -> _Payload | None:
     """See base class."""
     payload_builder = feature_matching.LegacyPayloadBuilder()
     generated_models = []
@@ -396,7 +397,7 @@ class RMADFeatureEnabledDevicesPayloadManager(
   _PAYLOAD_FILE_NAME = 'devices.textproto'
 
   def _GeneratePayloads(self, board: str, models: Collection[str],
-                        skip_model_check: bool = False) -> Optional[_Payload]:
+                        skip_model_check: bool = False) -> _Payload | None:
     """See base class."""
     payloads = {}
     generated_models = []
@@ -464,8 +465,10 @@ class VerificationPayloadManager(PayloadManager):
     super().__init__(cl_upload_manager, hwid_action_manager, config_data)
     self._decoder_data_manager = decoder_data_manager
     self._vpg_targets_data_manager = vpg_targets_data_manager
-    self._vpg_targets: Optional[Mapping[
-        str, vpg_config_module.VerificationPayloadGeneratorConfig]] = None
+    self._vpg_targets: (
+        Mapping[
+            str, vpg_config_module.VerificationPayloadGeneratorConfig]
+        | None) = None
 
   def _GetSupportedModels(
       self, limit_models: Collection[str],
@@ -478,7 +481,7 @@ class VerificationPayloadManager(PayloadManager):
     return self._GetBoardModelsMapping(models, live_hwid_repo)
 
   def _GeneratePayloads(self, board: str, models: Collection[str],
-                        skip_model_check: bool = False) -> Optional[_Payload]:
+                        skip_model_check: bool = False) -> _Payload | None:
     """See base class."""
     assert self._vpg_targets is not None
     key = next(iter(self._config_data.vpg_keys), None)
@@ -547,7 +550,7 @@ class VerificationPayloadManager(PayloadManager):
 
   def _GetCLMessage(self, board: str, models: Collection[str],
                     payload: _Payload, hwid_commit: str,
-                    hwid_prev_commit: Optional[str]) -> str:
+                    hwid_prev_commit: str | None) -> str:
     """See base class."""
     return textwrap.dedent(f"""\
         verification payload: update payload from hwid
@@ -555,8 +558,8 @@ class VerificationPayloadManager(PayloadManager):
         From chromeos/chromeos-hwid: {hwid_commit}
     """)
 
-  def _PostUpdate(self, board: str, models: Collection[str], change_id: str,
-                  payload: _Payload):
+  def _PostUpdate(self, board: str, models: Collection[str],
+                  change_id: str, payload: _Payload):
     """See base class."""
     self._cl_upload_manager.SetLatestPayloadHash(payload.hash_value,
                                                  board=board)

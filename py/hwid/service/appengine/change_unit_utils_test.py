@@ -4,10 +4,11 @@
 # found in the LICENSE file.
 
 import collections
+from collections.abc import Iterable, Mapping, MutableMapping, Sequence
 import os.path
 import pickle
 import textwrap
-from typing import Iterable, Mapping, MutableMapping, NamedTuple, Optional, Sequence, Tuple
+from typing import NamedTuple
 import unittest
 
 from cros.factory.hwid.service.appengine import change_unit_utils
@@ -65,21 +66,21 @@ def _GenerateNewComponentAnalysis(seq_no: int, comp_cls: str = 'comp_cls_1',
 def _BuildHWIDComponentAnalysisResultWithDefaults(
     comp_cls: str, comp_name: str, seq_no: int,
     comp_info: database.ComponentInfo, is_newly_added: bool = False,
-    comp_name_info: Optional[_ComponentNameInfo] = None,
-    comp_name_with_correct_seq_no: Optional[str] = None,
+    comp_name_info: _ComponentNameInfo | None = None,
+    comp_name_with_correct_seq_no: str | None = None,
     probe_value_alignment_status: _PVAlignmentStatus = (
         _PVAlignmentStatus.NO_PROBE_INFO), converter_changed: bool = False,
-    diff_prev: Optional[_DiffStatus] = None, skip_avl_check: bool = False,
+    diff_prev: _DiffStatus | None = None, skip_avl_check: bool = False,
     marked_untracked_changed: bool = False, probe_info_changed: bool = False):
 
   null_values = comp_info.values is None
   support_status = comp_info.status
   if comp_name_info is None:
     comp_name_info = name_pattern_adapter.LegacyNameInfo('legacy_comp_name')
-  link_avl = isinstance(comp_name_info, (
-      name_pattern_adapter.LinkAVLNameRegularInfo,
-      name_pattern_adapter.LinkAVLNameSubcompInfo,
-  ))
+  link_avl = isinstance(
+      comp_name_info,
+      name_pattern_adapter.LinkAVLNameRegularInfo
+      | name_pattern_adapter.LinkAVLNameSubcompInfo)
   marked_untracked = isinstance(comp_name_info,
                                 name_pattern_adapter.UntrackedNameInfo)
   if is_newly_added:
@@ -109,8 +110,8 @@ def _BuildHWIDComponentAnalysisResultWithDefaults(
 
 def _CollectHashMappingOfCombinations(
     db: database.Database, fields: Mapping[int, Mapping[str, Sequence[str]]]
-) -> Mapping[int, Tuple[str, ...]]:
-  ret: MutableMapping[int, Tuple[str, ...]] = {}
+) -> Mapping[int, tuple[str, ...]]:
+  ret: MutableMapping[int, tuple[str, ...]] = {}
   for idx, item in fields.items():
     ret[idx] = tuple(
         db.GetComponents(comp_cls)[comp_name].comp_hash

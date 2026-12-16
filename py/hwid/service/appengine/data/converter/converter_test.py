@@ -3,7 +3,7 @@
 # found in the LICENSE file.
 
 import collections
-from typing import Mapping, Sequence, Tuple, Union
+from collections.abc import Mapping, Sequence
 import unittest
 
 from cros.factory.hwid.service.appengine.data.converter import converter_utils
@@ -22,7 +22,7 @@ _PVAlignmentStatus = contents_analyzer.ProbeValueAlignmentStatus
 
 
 def _ProbeInfoFromMapping(
-    mapping: Mapping[str, Union[str, int, Sequence[Union[str, int]]]]):
+    mapping: Mapping[str, str | int | Sequence[str | int]]):
   probe_parameters = []
   for name, value_or_values in mapping.items():
     values = type_utils.MakeList(value_or_values)
@@ -35,7 +35,7 @@ def _ProbeInfoFromMapping(
 
 
 def _HWIDDBExternalResourceFromProbeInfos(
-    probe_info_mapping: Mapping[Tuple[int, int], stubby_pb2.ProbeInfo]
+    probe_info_mapping: Mapping[tuple[int, int], stubby_pb2.ProbeInfo]
 ) -> hwid_api_messages_pb2.HwidDbExternalResource:
   return hwid_api_messages_pb2.HwidDbExternalResource(component_probe_infos=[
       stubby_pb2.ComponentProbeInfo(

@@ -2,10 +2,11 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+from collections.abc import Collection, Sequence
 import datetime
 import logging
 import operator
-from typing import Collection, Dict, NamedTuple, Optional, Sequence
+from typing import NamedTuple
 
 from cros.factory.hwid.service.appengine.data import decoder_data
 from cros.factory.hwid.service.appengine.data import vpg_targets_data
@@ -36,17 +37,17 @@ def _GenerateCacheKey(hwid: str, verbose: bool, no_avl_name: bool) -> str:
 class BOMAndConfigless(NamedTuple):
   """A class to collect bom and configless obtained from decoded HWID string."""
 
-  bom: Optional[hwid_action.BOM]
-  configless: Optional[Dict]
-  error: Optional[Exception]
+  bom: hwid_action.BOM | None
+  configless: dict | None
+  error: Exception | None
 
 
 class BOMEntry(NamedTuple):
   """A class containing fields of BomResponse."""
-  components: Optional[Sequence['hwid_api_messages_pb2.Component']]
+  components: Sequence[hwid_api_messages_pb2.Component] | None
   phase: str
   error: str
-  status: 'hwid_api_messages_pb2.Status'
+  status: hwid_api_messages_pb2.Status
   project: str
 
 
@@ -61,7 +62,7 @@ class BOMDataCacher(hwid_action_manager.IHWIDDataCacher):
     self._mem_adapter = mem_adapter
 
   def GetBOMEntryFromCache(self, proj: str,
-                           cache_key: str) -> Optional[BOMEntry]:
+                           cache_key: str) -> BOMEntry | None:
     return self._mem_adapter.Get(_GenerateCacheKeyWithProj(proj, cache_key))
 
   def SetBOMEntryCache(self, proj: str, cache_key: str, bom: BOMEntry):
@@ -69,7 +70,7 @@ class BOMDataCacher(hwid_action_manager.IHWIDDataCacher):
         _GenerateCacheKeyWithProj(proj, cache_key), bom,
         expiry=_DEFAULT_BOMCACHER_TTL)
 
-  def ClearCache(self, proj: Optional[str] = None):
+  def ClearCache(self, proj: str | None = None):
     """See base class."""
     self._mem_adapter.DelByPattern(
         _GenerateCacheKeyWithProj(proj, '*') if proj else '*')
@@ -120,7 +121,7 @@ class BOMAndConfiglessHelper:
       hwid_strings: Sequence[str],
       verbose: bool = False,
       require_vp_info: bool = False,
-  ) -> Dict[str, BOMAndConfigless]:
+  ) -> dict[str, BOMAndConfigless]:
     """Get the BOM and configless for a given HWIDs.
 
     Args:
@@ -164,7 +165,7 @@ class BOMAndConfiglessHelper:
       hwids: Collection[str],
       verbose: bool = False,
       no_avl_name: bool = False,
-  ) -> Dict[str, BOMEntry]:
+  ) -> dict[str, BOMEntry]:
     result = {}
     batch_request = []
     proj_mapping = {}
@@ -219,7 +220,7 @@ class BOMAndConfiglessHelper:
 
   def GetAVLInfo(
       self, comp_cls: str, comp_name: str,
-      no_avl_name: bool = False) -> Optional[hwid_api_messages_pb2.AvlInfo]:
+      no_avl_name: bool = False) -> hwid_api_messages_pb2.AvlInfo | None:
     np_adapter = name_pattern_adapter.NamePatternAdapter()
     name_pattern = np_adapter.GetNamePattern(comp_cls)
     name_info = name_pattern.Matches(comp_name)

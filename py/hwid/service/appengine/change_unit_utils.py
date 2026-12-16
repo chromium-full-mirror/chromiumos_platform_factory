@@ -3,12 +3,15 @@
 # found in the LICENSE file.
 """Change unit related utilities."""
 
+from __future__ import annotations
+
 import abc
 import collections
+from collections.abc import Callable, Iterable, Mapping, MutableMapping, MutableSequence, Sequence
 import enum
 import functools
 import itertools
-from typing import Any, Callable, DefaultDict, Deque, Iterable, Mapping, MutableMapping, MutableSequence, NamedTuple, Optional, Sequence, Set, Tuple, Type, Union
+from typing import Any, NamedTuple
 import uuid
 
 from cros.factory.hwid.v3 import builder
@@ -67,8 +70,7 @@ class ChangeUnitDepSpec:
     * a list of dependency spec that filters the depended change units
   """
 
-  def __init__(self, cu_cls: Type['ChangeUnit'], *spec_tuple: Union[str, int,
-                                                                    bool]):
+  def __init__(self, cu_cls: type[ChangeUnit], *spec_tuple: str | int | bool):
     self._spec_tuple = (cu_cls, *spec_tuple)
 
   def __eq__(self, rhs: Any) -> bool:
@@ -136,9 +138,9 @@ class CompChange(ChangeUnit):
   """
 
   def __init__(self, analysis_result: _HWIDComponentAnalysisResult,
-               probe_values: Optional[database.ProbedValueType],
-               information: Optional[Mapping[str, Any]], comp_hash: str,
-               bundle_uuids: Optional[Sequence[str]] = None):
+               probe_values: database.ProbedValueType | None,
+               information: Mapping[str, Any] | None, comp_hash: str,
+               bundle_uuids: Sequence[str] | None = None):
     super().__init__(self.CreateDepSpec(analysis_result.comp_cls, comp_hash))
     self._analysis_result = analysis_result
     self._probe_values = probe_values
@@ -157,7 +159,7 @@ class CompChange(ChangeUnit):
     return self._analysis_result
 
   @property
-  def probe_values(self) -> Optional[database.ProbedValueType]:
+  def probe_values(self) -> database.ProbedValueType | None:
     return self._probe_values
 
   @classmethod
@@ -377,7 +379,7 @@ class AssignBitMappingToEncodingPattern(ChangeUnit):
 
   def __init__(self, image_descs: Sequence[ImageDesc],
                bit_mapping: Sequence[database.PatternField],
-               contains_last: bool, reused_pattern_idx: Optional[int] = None):
+               contains_last: bool, reused_pattern_idx: int | None = None):
     super().__init__(self.CreateDepSpec(contains_last))
     if reused_pattern_idx is not None and len(image_descs) != 1:
       raise ValueError('An AssignBitMappingToEncodingPattern change unit with '
@@ -509,9 +511,10 @@ class Noop(ChangeUnit):
     yield from ()
 
 
-def _ExtractCompChanges(analysis_mapping: MutableMapping[Tuple[
-    str, str], _HWIDComponentAnalysisResult],
-                        new_db: database.Database) -> Iterable[CompChange]:
+def _ExtractCompChanges(
+    analysis_mapping: MutableMapping[tuple[str, str],
+                                     _HWIDComponentAnalysisResult],
+    new_db: database.Database) -> Iterable[CompChange]:
   for (comp_cls, comp_name), comp_analysis in analysis_mapping.items():
     if comp_analysis.is_newly_added or not (comp_analysis.diff_prev is not None
                                             and
@@ -522,11 +525,11 @@ def _ExtractCompChanges(analysis_mapping: MutableMapping[Tuple[
 
 
 def _ExtractEncodingRelatedChanges(
-    analysis_mapping: MutableMapping[Tuple[str, str],
+    analysis_mapping: MutableMapping[tuple[str, str],
                                      _HWIDComponentAnalysisResult],
     old_db: database.Database,
     new_db: database.Database,
-) -> Iterable[Union[AddEncodingCombination, PadEncodingBits]]:
+) -> Iterable[AddEncodingCombination | PadEncodingBits]:
 
   if old_db.is_initial:
     common_pattern_idxes = range(1, old_db.GetPatternCount())
@@ -697,8 +700,8 @@ def _ExtractReplaceRules(old_db: database.Database,
 
 def _ExtractChangeUnits(
     old_db: database.Database, new_db: database.Database,
-    skip_avl_check_checker: Optional[Callable[[str, database.ComponentInfo],
-                                              bool]] = None
+    skip_avl_check_checker: Callable[
+        [str, database.ComponentInfo], bool] | None = None
 ) -> Iterable[ChangeUnit]:
   """Extracts change units from two HWID DBs.
 
@@ -717,8 +720,8 @@ def _ExtractChangeUnits(
   analyzer = contents_analyzer.ContentsAnalyzer.FromDBInstance(new_db, old_db)
   analysis = analyzer.AnalyzeChange(
       None, False, skip_avl_check_checker=skip_avl_check_checker)
-  analysis_mapping: MutableMapping[Tuple[str, str],
-                                   _HWIDComponentAnalysisResult] = {}
+  analysis_mapping: MutableMapping[
+      tuple[str, str], _HWIDComponentAnalysisResult] = {}
   for comp_analysis in analysis.hwid_components.values():
     analysis_mapping[comp_analysis.comp_cls, comp_analysis.comp_name] = (
         comp_analysis)
@@ -766,8 +769,8 @@ class DependencyNode:
   def __init__(self, identity: ChangeUnitIdentity):
     self._identity = identity
     self.n_prerequisites = 0
-    self.approval_status: Optional[ApprovalStatus] = None
-    self.dependents: Set['DependencyNode'] = set()
+    self.approval_status: ApprovalStatus | None = None
+    self.dependents: set[DependencyNode] = set()
 
   @property
   def identity(self):
@@ -801,8 +804,9 @@ def _SetDependency(dependent: DependencyNode, depended: DependencyNode):
 def _BuildDependencies(
     change_units: Iterable[ChangeUnit]
 ) -> Mapping[ChangeUnitIdentity, DependencyNode]:
-  by_dep_spec: DefaultDict[ChangeUnitDepSpec, Set[ChangeUnitIdentity]] = (
-      collections.defaultdict(set))
+  by_dep_spec: collections.defaultdict[
+      ChangeUnitDepSpec, set[ChangeUnitIdentity]] = (
+          collections.defaultdict(set))
   dep_nodes: MutableMapping[ChangeUnitIdentity, DependencyNode] = {}
   for change_unit in change_units:
     identity = change_unit.identity
@@ -849,8 +853,8 @@ class ChangeUnitManager:
 
   def ApplyChange(
       self, new_db: database.Database,
-      skip_avl_check_checker: Optional[Callable[[str, database.ComponentInfo],
-                                                bool]] = None
+      skip_avl_check_checker: Callable[
+          [str, database.ComponentInfo], bool] | None = None
   ) -> Mapping[ChangeUnitIdentity, ChangeUnit]:
     """Applies the change to the previous snapshot.
 
@@ -877,8 +881,8 @@ class ChangeUnitManager:
         for c in change_units
     }
 
-  def _MergeDependencyNodes(self, dep_nodes: Mapping[ChangeUnitIdentity,
-                                                     DependencyNode]):
+  def _MergeDependencyNodes(
+      self, dep_nodes: Mapping[ChangeUnitIdentity, DependencyNode]):
     """Makes every leaf nodes depend on new independent nodes."""
     if not self._dep_nodes:
       self._dep_nodes.update(dep_nodes)
@@ -902,8 +906,8 @@ class ChangeUnitManager:
         _SetDependency(node, barrier)
 
   def ExportDependencyGraph(
-      self,
-      readable=False) -> Mapping[ChangeUnitIdentity, Set[ChangeUnitIdentity]]:
+      self, readable=False
+  ) -> Mapping[ChangeUnitIdentity, set[ChangeUnitIdentity]]:
     """Export the dependencies of the change units by ChangeUnitIdentity."""
     if readable:
       return {
@@ -919,8 +923,8 @@ class ChangeUnitManager:
         for dep_identity, depended in self._dep_nodes.items()
     }
 
-  def SetApprovalStatus(self, approval_status: Mapping[ChangeUnitIdentity,
-                                                       ApprovalStatus]):
+  def SetApprovalStatus(
+      self, approval_status: Mapping[ChangeUnitIdentity, ApprovalStatus]):
     """Sets the approval status for every change unit."""
 
     for identity, status in approval_status.items():
@@ -934,11 +938,11 @@ class ChangeUnitManager:
 
   def _PatchInTopologicalOrder(
       self, db_data: str, condition: Callable[[DependencyNode], bool],
-      remaining: Set[ChangeUnitIdentity]
-  ) -> Tuple[database.Database, Sequence[str]]:
+      remaining: set[ChangeUnitIdentity]
+  ) -> tuple[database.Database, Sequence[str]]:
 
     patched_change_unit_identities = []
-    q: Deque[DependencyNode] = collections.deque()
+    q: collections.deque[DependencyNode] = collections.deque()
     for identity in remaining:
       node = self._dep_nodes[identity]
       if condition(node):

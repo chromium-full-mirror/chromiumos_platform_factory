@@ -3,7 +3,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-from typing import Mapping, Optional
+from collections.abc import Mapping
 import unittest
 from unittest import mock
 
@@ -53,13 +53,13 @@ class InstanceFactoryForTest(hwid_action_manager.IInstanceFactory):
     self._known_project_to_hwid_action.pop(project, None)
 
   def SetHWIDPreprocDataWithAction(
-      self, project, hwid_action_inst: Optional[HWIDActionForTest] = None):
+      self, project, hwid_action_inst: HWIDActionForTest | None = None):
     self._known_project_to_hwid_action[project] = hwid_action_inst
 
   def CreateHWIDPreprocData(self, metadata, raw_db,
-                            raw_db_internal: Optional[str] = None,
-                            feature_matcher_source: Optional[str] = None,
-                            bundle_metadata_source: Optional[str] = None):
+                            raw_db_internal: str | None = None,
+                            feature_matcher_source: str | None = None,
+                            bundle_metadata_source: str | None = None):
     try:
       hwid_action_inst = self._known_project_to_hwid_action[metadata.project]
     except KeyError:
@@ -240,7 +240,7 @@ class HWIDActionManagerTest(unittest.TestCase):
     self.assertCountEqual([mock.call('PRJ1')], actual_calls)
 
   def _RegisterProjectWithAction(self, project,
-                                 action_uid: Optional[str] = None,
+                                 action_uid: str | None = None,
                                  version: str = '3', db_data: str = 'db data'):
     self._hwid_db_data_manager.RegisterProjectForTest(project, project, version,
                                                       db_data)

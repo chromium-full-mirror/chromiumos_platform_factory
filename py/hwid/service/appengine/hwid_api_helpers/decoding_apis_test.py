@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import os.path
-from typing import Optional
 import unittest
 from unittest import mock
 
@@ -74,7 +73,7 @@ class GetDUTLabelShardTest(unittest.TestCase):
 
   def _SetupFakeHWIDActionForTestProject(
       self,
-      feature_enablement_status: Optional[_FeatureEnablementStatus] = None):
+      feature_enablement_status: _FeatureEnablementStatus | None = None):
     if feature_enablement_status is None:
       feature_enablement_status = _FeatureEnablementStatus.FromHWIncompliance()
     instance = mock.create_autospec(hwid_action.HWIDAction, instance=True)
@@ -391,7 +390,7 @@ class GetBOMShardTest(unittest.TestCase):
 
   def _SetupFakeHWIDAction(
       self, project_name: str,
-      feature_enablement_status: Optional[_FeatureEnablementStatus] = None):
+      feature_enablement_status: _FeatureEnablementStatus | None = None):
     if feature_enablement_status is None:
       feature_enablement_status = _FeatureEnablementStatus.FromHWIncompliance()
     instance = mock.create_autospec(hwid_action.HWIDAction, instance=True)
@@ -648,7 +647,7 @@ class GetSKUShardTest(unittest.TestCase):
 
   def _SetupFakeHWIDAction(
       self, project_name: str,
-      feature_enablement_status: Optional[_FeatureEnablementStatus] = None):
+      feature_enablement_status: _FeatureEnablementStatus | None = None):
     if feature_enablement_status is None:
       feature_enablement_status = _FeatureEnablementStatus.FromHWIncompliance()
     instance = mock.create_autospec(hwid_action.HWIDAction, instance=True)

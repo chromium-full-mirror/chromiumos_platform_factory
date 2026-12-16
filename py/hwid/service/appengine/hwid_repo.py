@@ -5,10 +5,11 @@
 
 import abc
 import collections
+from collections.abc import Mapping, Sequence
 import functools
 import logging
 import re
-from typing import Mapping, NamedTuple, Optional, Sequence, Union
+from typing import NamedTuple
 
 from cros.factory.hwid.service.appengine import git_util
 from cros.factory.hwid.v3 import filesystem_adapter
@@ -71,8 +72,8 @@ class V3DBContents(NamedTuple):
   """Holds the HWID DB file contents of a v3 project."""
   internal_db: str
   external_db: str
-  feature_matcher_source: Optional[str]
-  bundle_metadata_source: Optional[str]
+  feature_matcher_source: str | None
+  bundle_metadata_source: str | None
 
 
 class HWIDRepoView(abc.ABC):
@@ -98,7 +99,7 @@ class HWIDRepoView(abc.ABC):
     raise NotImplementedError
 
   @abc.abstractmethod
-  def _LoadOptionalTextFile(self, path: str) -> Optional[str]:
+  def _LoadOptionalTextFile(self, path: str) -> str | None:
     """Load an optional file from the repository file system.
 
     Args:
@@ -237,7 +238,7 @@ class HWIDRepo(HWIDRepoView):
     except filesystem_adapter.FileSystemAdapterException as ex:
       raise HWIDRepoError(f'Failed to load {path}: {ex}.') from None
 
-  def _LoadOptionalTextFile(self, path: str) -> Optional[str]:
+  def _LoadOptionalTextFile(self, path: str) -> str | None:
     """See base class."""
     try:
       raw_contents = self._git_fs.ReadFile(path, encoding=None)
@@ -267,13 +268,13 @@ class HWIDRepo(HWIDRepoView):
       cc_list: Sequence[str],
       is_prod_env: bool,
       *,
-      change_id: Optional[str] = None,
+      change_id: str | None = None,
       bot_commit: bool = False,
       commit_queue: bool = False,
-      update_metadata: Optional[HWIDDBMetadata] = None,
-      hwid_db_contents_internal: Optional[str] = None,
-      feature_matcher_source: Optional[str] = None,
-      bundle_metadata_source: Optional[str] = None,
+      update_metadata: HWIDDBMetadata | None = None,
+      hwid_db_contents_internal: str | None = None,
+      feature_matcher_source: str | None = None,
+      bundle_metadata_source: str | None = None,
       verified: int = 0,
   ):
     """Commit an HWID DB to the repo.
@@ -387,7 +388,7 @@ class _GerritHWIDRepo(HWIDRepoView):
 
   @abc.abstractmethod
   def _GetGitFileRawContents(
-      self, path: str, optional: bool) -> Optional[bytes]:
+      self, path: str, optional: bool) -> bytes | None:
     """Fetches file contents over Gerrit API.
 
     Args:
@@ -411,7 +412,7 @@ class _GerritHWIDRepo(HWIDRepoView):
     except (git_util.GitUtilException, ValueError) as ex:
       raise HWIDRepoError(f'Failed to load {path}: {ex}.') from None
 
-  def _LoadOptionalTextFile(self, path: str) -> Optional[str]:
+  def _LoadOptionalTextFile(self, path: str) -> str | None:
     """See base class."""
     try:
       raw_contents = self._GetGitFileRawContents(path, optional=True)
@@ -430,7 +431,7 @@ class GerritCLHWIDRepo(_GerritHWIDRepo):
     self._cl_number = cl_number
 
   def _GetGitFileRawContents(self, path: str,
-                             optional: bool) -> Optional[bytes]:
+                             optional: bool) -> bytes | None:
     """See base class."""
     return git_util.GetFileContent(
         INTERNAL_REPO_REVIEW_URL, _CHROMEOS_HWID_PROJECT, path,
@@ -445,7 +446,7 @@ class GerritToTHWIDRepo(_GerritHWIDRepo):
     self._repo_branch = repo_branch
 
   def _GetGitFileRawContents(self, path: str,
-                             optional: bool) -> Optional[bytes]:
+                             optional: bool) -> bytes | None:
     """See base class."""
     return git_util.GetFileContent(
         INTERNAL_REPO_REVIEW_URL, _CHROMEOS_HWID_PROJECT, path,
@@ -470,7 +471,7 @@ HWIDDBCLMessage = git_util.CLMessage
 class HWIDRepoManager:
 
   def __init__(self, repo_branch: str,
-               unverified_cl_ccs: Optional[Sequence[str]] = None):
+               unverified_cl_ccs: Sequence[str] | None = None):
     """Constructor.
 
     Args:
@@ -537,7 +538,7 @@ class HWIDRepoManager:
   def GetGerritToTHWIDRepo(self) -> GerritToTHWIDRepo:
     return GerritToTHWIDRepo(self._repo_branch)
 
-  def AbandonCL(self, cl_number: Union[str, int], reason=None):
+  def AbandonCL(self, cl_number: str | int, reason=None):
     """Abandons the given CL number."""
     return git_util.AbandonCL(INTERNAL_REPO_REVIEW_URL,
                               git_util.GetGerritAuthCookie(), cl_number,

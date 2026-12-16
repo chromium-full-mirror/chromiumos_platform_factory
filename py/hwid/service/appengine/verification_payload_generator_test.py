@@ -7,7 +7,6 @@ import copy
 import functools
 import os
 import subprocess
-from typing import Optional
 import unittest
 from unittest import mock
 
@@ -52,7 +51,7 @@ def GetProbeStatementGenerator(category):
 
 
 def OpenSSLAES256Decrypt(data: bytes, key: str,
-                         nosalt: Optional[bool] = False) -> bytes:
+                         nosalt: bool | None = False) -> bytes:
   cmd = ['openssl', 'aes-256-cbc', '-d', '-pbkdf2', '-base64', '-k', key]
   if nosalt:
     cmd.append('-nosalt')

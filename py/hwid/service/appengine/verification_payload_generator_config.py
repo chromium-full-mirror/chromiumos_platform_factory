@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from typing import Any, List, Mapping, NamedTuple, Optional
+from collections.abc import Mapping
+from typing import Any, NamedTuple
 
 
 class VerificationPayloadGeneratorConfig(NamedTuple):
@@ -23,19 +24,20 @@ class VerificationPayloadGeneratorConfig(NamedTuple):
     encrypted: The output payload should be encrypted.
   """
 
-  ignore_error: List[str]
-  waived_comp_categories: List[str]
-  encoding_spec_waived_categories: List[str]
+  ignore_error: list[str]
+  waived_comp_categories: list[str]
+  encoding_spec_waived_categories: list[str]
   generic_probe_statement_override: Mapping[str, Any]
   encrypted: bool
 
   @classmethod
   def Create(
       cls,
-      ignore_error: Optional[List[str]] = None,
-      waived_comp_categories: Optional[List[str]] = None,
-      encoding_spec_waived_categories: Optional[List[str]] = None,
-      generic_probe_statement_override: Optional[Mapping[str, Any]] = None,
+      ignore_error: list[str] | None = None,
+      waived_comp_categories: list[str] | None = None,
+      encoding_spec_waived_categories: list[str] | None = None,
+      generic_probe_statement_override: (
+          Mapping[str, Any] | None) = None,
       encrypted: bool = False,
   ) -> VerificationPayloadGeneratorConfig:
     if ignore_error is None:

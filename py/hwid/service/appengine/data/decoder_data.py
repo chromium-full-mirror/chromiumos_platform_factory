@@ -3,8 +3,8 @@
 # found in the LICENSE file.
 """Holds data models and their management utils regarding decoding HWIDs."""
 
+from collections.abc import Collection, Mapping
 import logging
-from typing import Collection, Mapping
 
 from google.cloud import ndb
 

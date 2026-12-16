@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import abc
 import collections
+from collections.abc import Collection, Mapping, Sequence
 import enum
 import itertools
-from typing import Collection, Mapping, NamedTuple, Optional, Sequence, Union
+from typing import NamedTuple
 
 from cros.factory.hwid.v3 import common as hwid_common
 from cros.factory.hwid.v3 import database as db_module
@@ -24,7 +25,7 @@ class DLMComponentEntryID(NamedTuple):
     is_subcomp: A bool indicating if the DLM component entry is a subcomp.
   """
   cid: int
-  qid: Optional[int]
+  qid: int | None
   is_subcomp: bool
 
 
@@ -77,20 +78,20 @@ class DisplayProperty(NamedTuple):
     compatible_versions: The resolved feature compatible versions from the
       upstream server.
   """
-  panel_type: Optional[DisplayPanelType]
-  horizontal_resolution: Optional[int]
-  vertical_resolution: Optional[int]
-  compatible_versions: Optional[Collection[int]]
+  panel_type: DisplayPanelType | None
+  horizontal_resolution: int | None
+  vertical_resolution: int | None
+  compatible_versions: Collection[int] | None
 
   @classmethod
   def FromAttributes(cls, panel_type: DisplayPanelType,
                      horizontal_resolution: int,
-                     vertical_resolution: int) -> 'DisplayProperty':
+                     vertical_resolution: int) -> DisplayProperty:
     return cls(panel_type, horizontal_resolution, vertical_resolution, None)
 
   @classmethod
   def FromCompatibleVersions(
-      cls, compatible_versions: Collection[int]) -> 'DisplayProperty':
+      cls, compatible_versions: Collection[int]) -> DisplayProperty:
     return cls(None, None, None, compatible_versions)
 
 
@@ -105,11 +106,11 @@ class CameraProperty(NamedTuple):
     compatible_versions: The resolved feature compatible versions from the
       upstream server.
   """
-  is_user_facing: Optional[bool]
-  has_tnr: Optional[bool]
-  horizontal_resolution: Optional[int]
-  vertical_resolution: Optional[int]
-  compatible_versions: Optional[Collection[int]]
+  is_user_facing: bool | None
+  has_tnr: bool | None
+  horizontal_resolution: int | None
+  vertical_resolution: int | None
+  compatible_versions: Collection[int] | None
 
   @classmethod
   def FromAttributes(cls, is_user_facing: bool, has_tnr: bool,
@@ -142,11 +143,11 @@ class DLMComponentEntry(NamedTuple):
       functionality.
   """
   dlm_id: DLMComponentEntryID
-  cpu_property: Optional[CPUProperty]
-  virtual_dimm_property: Optional[VirtualDIMMProperty]
-  storage_function_property: Optional[StorageFunctionProperty]
-  display_panel_property: Optional[DisplayProperty]
-  camera_property: Optional[CameraProperty]
+  cpu_property: CPUProperty | None
+  virtual_dimm_property: VirtualDIMMProperty | None
+  storage_function_property: StorageFunctionProperty | None
+  display_panel_property: DisplayProperty | None
+  camera_property: CameraProperty | None
 
 
 DLMComponentDatabase = Mapping[DLMComponentEntryID, DLMComponentEntry]
@@ -248,7 +249,7 @@ class _HWIDSpecBitStringRequirementResolver:
   def _GetHWIDBitStringRequirementForEncodedField(
       self, db: db_module.Database, pattern_idx: int, encoded_field_name: str,
       encoded_field_values: Collection[int]
-  ) -> Union[bool, HWIDBitStringRequirement]:
+  ) -> bool | HWIDBitStringRequirement:
     """Derives the HWID bit string requirement for the encoded field value.
 
     Args:
@@ -293,7 +294,7 @@ class _HWIDSpecBitStringRequirementResolver:
   def DeduceRequirementCandidates(
       self, db: db_module.Database, pattern_idx: int,
       dlm_db: DLMComponentDatabase
-  ) -> Union[_DeduceResult, Sequence[HWIDBitStringRequirement]]:
+  ) -> _DeduceResult | Sequence[HWIDBitStringRequirement]:
     """Deduce the HWID bit string requirement candidates for the given pattern.
 
     Args:
@@ -346,8 +347,8 @@ HWIDRequirementCandidates = Collection[HWIDRequirement]
 class _HWIDRequirementResolverForEncodedFieldPart:
   """Deduces HWID requirements for the encoded field part."""
 
-  def __init__(self, specs: Sequence[HWIDSpec], db: db_module.Database,
-               dlm_db: DLMComponentDatabase):
+  def __init__(self, specs: Sequence[HWIDSpec],
+               db: db_module.Database, dlm_db: DLMComponentDatabase):
     """Initializer.
 
     Args:
@@ -471,23 +472,23 @@ class HWIDRequirementResolver:
 
 
 class CreateDLMCompEntryAcceptor(
-    npa_module.NameInfoAcceptor[Optional[DLMComponentEntryID]]):
+    npa_module.NameInfoAcceptor[DLMComponentEntryID | None]):
   """An acceptor to provide a DLMComponentEntryID instance."""
 
   def AcceptRegularComp(self, cid: int,
-                        qid: Optional[int]) -> Optional[DLMComponentEntryID]:
+                        qid: int | None) -> DLMComponentEntryID | None:
     """See base class."""
     return DLMComponentEntryID(cid, qid, False)
 
-  def AcceptSubcomp(self, cid: int) -> Optional[DLMComponentEntryID]:
+  def AcceptSubcomp(self, cid: int) -> DLMComponentEntryID | None:
     """See base class."""
     return DLMComponentEntryID(cid, None, True)
 
-  def AcceptUntracked(self) -> Optional[DLMComponentEntryID]:
+  def AcceptUntracked(self) -> DLMComponentEntryID | None:
     """See base class."""
     return None
 
-  def AcceptLegacy(self, raw_comp_name: str) -> Optional[DLMComponentEntryID]:
+  def AcceptLegacy(self, raw_comp_name: str) -> DLMComponentEntryID | None:
     """See base class."""
     return None
 
@@ -644,7 +645,7 @@ class MemoryV1Spec(HWIDSpec):
 
   def _GetVirtualDIMMSizeInMBIfValid(
       self, hwid_component_name: str, db: db_module.Database,
-      dlm_db: DLMComponentDatabase) -> Optional[int]:
+      dlm_db: DLMComponentDatabase) -> int | None:
     """Gets the DIMM size of the given component name, or `None` if invalid.
 
     A component is considered invalid if it's not registered as an DRAM

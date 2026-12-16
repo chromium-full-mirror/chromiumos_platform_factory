@@ -6,7 +6,6 @@ import functools
 import hashlib
 import logging
 import textwrap
-from typing import List, Optional, Tuple
 
 import yaml
 
@@ -66,7 +65,7 @@ def _GetFullHWIDDBAndChangeFingerprint(curr_hwid_db_contents,
   return (new_hwid_db_contents, checksum)
 
 
-def _SplitHWIDDBV3Sections(full_hwid_db_contents) -> Tuple[str, List[str]]:
+def _SplitHWIDDBV3Sections(full_hwid_db_contents) -> tuple[str, list[str]]:
   """Split the given HWID DB contents into the header and lines of DB body."""
   lines = full_hwid_db_contents.splitlines()
   split_idx_list = [i for i, l in enumerate(lines) if l.rstrip() == 'image_id:']
@@ -105,16 +104,15 @@ class HWIDV3SelfServiceActionHelper:
 
   def AnalyzeDBEditableSection(
       self,
-      draft_db_editable_section: Optional[hwid_db_data.HWIDDBData],
+      draft_db_editable_section: hwid_db_data.HWIDDBData | None,
       derive_fingerprint_only: bool,
       require_hwid_db_lines: bool,
       vpg_targets_data_manager: vpg_targets_data.VPGTargetsDataManager,
       internal: bool = False,
-      avl_converter: Optional[converter_utils.AVLConverter] = None,
-      hwid_bundle_checksum: Optional[str] = None,
-      avl_metadata_manager: Optional[
-          avl_metadata_util.AVLMetadataManager] = None,
-      device_metadata: Optional[hwid_api_messages_pb2.DeviceMetadata] = None,
+      avl_converter: converter_utils.AVLConverter | None = None,
+      hwid_bundle_checksum: str | None = None,
+      avl_metadata_manager: avl_metadata_util.AVLMetadataManager | None = None,
+      device_metadata: hwid_api_messages_pb2.DeviceMetadata | None = None,
   ) -> hwid_action.DBEditableSectionAnalysisReport:
     curr_hwid_db_contents_external = self._preproc_data.raw_database
     curr_hwid_db_contents_internal = self._preproc_data.raw_database_internal
@@ -296,7 +294,7 @@ class HWIDV3SelfServiceActionHelper:
 
   def GenerateBatteryConfigMetadata(
       self, battery_config_fetcher: hwid_action.IBatteryConfigFetcher
-  ) -> Optional[bundles_pb2.BundleMetadata.BatteryConfig]:
+  ) -> bundles_pb2.BundleMetadata.BatteryConfig | None:
     """Generates the battery config metadata that pins to TOT contents."""
     last_commit = battery_config_fetcher.GetLastVersion(
         self._preproc_data.board, self._preproc_data.project)

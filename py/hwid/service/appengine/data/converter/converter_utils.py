@@ -3,7 +3,8 @@
 # found in the LICENSE file.
 
 import collections
-from typing import DefaultDict, Iterable, List, Mapping, NamedTuple, Optional
+from collections.abc import Iterable, Mapping
+from typing import NamedTuple
 
 from cros.factory.hwid.service.appengine.proto import hwid_api_messages_pb2  # pylint: disable=no-name-in-module
 from cros.factory.hwid.v3.avl import builder as avl_builder
@@ -46,23 +47,23 @@ class _AVLKey(NamedTuple):
   qid: int
 
 
-class _GetAVLKeyAcceptor(npa.NameInfoAcceptor[Optional[_AVLKey]]):
+class _GetAVLKeyAcceptor(npa.NameInfoAcceptor[_AVLKey | None]):
   """An acceptor to provide CID info."""
 
   def AcceptRegularComp(self, cid: int,
-                        qid: Optional[int]) -> Optional[_AVLKey]:
+                        qid: int | None) -> _AVLKey | None:
     """See base class."""
     return _AVLKey(cid, 0 if qid is None else qid)
 
-  def AcceptSubcomp(self, cid: int) -> Optional[_AVLKey]:
+  def AcceptSubcomp(self, cid: int) -> _AVLKey | None:
     """See base class."""
     return _AVLKey(cid, 0)
 
-  def AcceptUntracked(self) -> Optional[_AVLKey]:
+  def AcceptUntracked(self) -> _AVLKey | None:
     """See base class."""
     return None
 
-  def AcceptLegacy(self, raw_comp_name: str) -> Optional[_AVLKey]:  # pylint: disable=useless-return
+  def AcceptLegacy(self, raw_comp_name: str) -> _AVLKey | None:  # pylint: disable=useless-return
     """See base class."""
     del raw_comp_name
     return None
@@ -70,7 +71,8 @@ class _GetAVLKeyAcceptor(npa.NameInfoAcceptor[Optional[_AVLKey]]):
 
 def _StubbyProbeInfoToDBProbeInfo(
     stubby_probe_info: stubby_pb2.ProbeInfo) -> v3_rule.AVLProbeInfo:
-  params: DefaultDict[str, List[str]] = collections.defaultdict(list)
+  params: collections.defaultdict[str, list[str]] = (
+      collections.defaultdict(list))
   for param in stubby_probe_info.probe_parameters:
     value: str
     if param.HasField("string_value"):
@@ -87,8 +89,8 @@ class AVLConverter:
   def __init__(self, avl_matcher_builder: avl_builder.Builder,
                probe_info_map: Mapping[_AVLKey, stubby_pb2.ProbeInfo],
                matcher_map: Mapping[_AVLKey, matcher.Matcher], project: str,
-               factory_branch: Optional[str] = None,
-               suppported_classes: Optional[Iterable[str]] = None):
+               factory_branch: str | None = None,
+               suppported_classes: Iterable[str] | None = None):
     self._avl_builder = avl_matcher_builder
     self._probe_info_map = probe_info_map
     self._matcher_map = matcher_map
@@ -152,8 +154,8 @@ class AVLConverter:
 
   def GetAVLSuggestion(
       self, comp_cls: str, comp_name: str,
-      component: Optional[database.ProbedValueType]
-  ) -> Optional[hwid_api_messages_pb2.ChangeUnit.AVLSuggestion]:
+      component: database.ProbedValueType | None
+  ) -> hwid_api_messages_pb2.ChangeUnit.AVLSuggestion | None:
     if component is None or comp_cls not in self._supported_classes:
       return None
     name_pattern = self._adapter.GetNamePattern(comp_cls)
@@ -195,7 +197,7 @@ class AVLConverter:
 class ConverterManager:
 
   def __init__(self, avl_matcher_builder: avl_builder.Builder,
-               suppported_classes: Optional[Iterable[str]] = None):
+               suppported_classes: Iterable[str] | None = None):
     self._avl_builder = avl_matcher_builder
     self._supported_classes = set(suppported_classes or
                                   _SUPPORT_COMPONENT_CLASS)
@@ -206,7 +208,7 @@ class ConverterManager:
 
   def GetAVLConverter(
       self, avl_resource: hwid_api_messages_pb2.HwidDbExternalResource,
-      project: str, factory_branch: Optional[str]) -> AVLConverter:
+      project: str, factory_branch: str | None) -> AVLConverter:
 
     # TODO(b/379997333): some device factory branch is missing. Add a old
     # version to enable all converts by default as a workaround.

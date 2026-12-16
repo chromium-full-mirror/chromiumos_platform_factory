@@ -5,10 +5,10 @@
 """A connector to memcache that deals with the 1M data size limitiation."""
 
 import abc
+from collections.abc import Collection
 import logging
 import os
 import pickle
-from typing import Collection, Optional, Union
 
 # yapf: disable
 import redis  # type: ignore #TODO(b/338318729) Fixit! # pylint: disable=line-too-long
@@ -22,7 +22,7 @@ MAX_NUMBER_CHUNKS = 10
 # Chunksize has to be less than 1000000 bytes which is the max size for a
 # memcache data entry.  Tweaking this number may improve/reduce performance.
 MEMCACHE_CHUNKSIZE = 950000
-_REDIS_VALUE_TYPES_TO_SET = Union[bytes, memoryview, str, int, float]
+_REDIS_VALUE_TYPES_TO_SET = bytes | memoryview | str | int | float
 
 
 class MemcacheAdapterException(Exception):
@@ -40,7 +40,7 @@ class IMemcacheAdapter(abc.ABC):
     """
 
   @abc.abstractmethod
-  def Put(self, key, value, expiry: Optional[int] = None):
+  def Put(self, key, value, expiry: int | None = None):
     """Store an object too large to fit directly into memcache."""
 
   @abc.abstractmethod
@@ -77,7 +77,7 @@ class MemcacheAdapter(IMemcacheAdapter):
   def ClearAll(self):
     self.client.flushall()
 
-  def _KeyWithNamespace(self, key: str, chunk_id: Optional[int] = None) -> str:
+  def _KeyWithNamespace(self, key: str, chunk_id: int | None = None) -> str:
     if chunk_id is None:
       return f'{self.namespace}.py3:{key}'
     return f'{self.namespace}.py3:{key}.{chunk_id}'
@@ -92,7 +92,7 @@ class MemcacheAdapter(IMemcacheAdapter):
       chunks[chunk_key] = serialized_data[i : i+MEMCACHE_CHUNKSIZE]
     return chunks
 
-  def Put(self, key, value, expiry: Optional[int] = None):
+  def Put(self, key, value, expiry: int | None = None):
     serialized_value = pickle.dumps(value, PICKLE_PROTOCOL_VERSION)
 
     chunks = self.BreakIntoChunks(key, serialized_value)

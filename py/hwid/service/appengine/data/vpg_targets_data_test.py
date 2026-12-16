@@ -3,8 +3,9 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+from collections.abc import Mapping
 import os
-from typing import Any, Mapping
+from typing import Any
 import unittest
 from unittest import mock
 

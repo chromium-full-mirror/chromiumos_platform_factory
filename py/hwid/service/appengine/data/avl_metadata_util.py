@@ -4,9 +4,9 @@
 """Holds data models of blocklist of kernel name of audio codec components."""
 
 import abc
+from collections.abc import Sequence
 import datetime
 import logging
-from typing import Sequence
 
 from google.cloud import ndb
 

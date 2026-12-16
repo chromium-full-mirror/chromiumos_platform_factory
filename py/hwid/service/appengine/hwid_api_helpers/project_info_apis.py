@@ -3,8 +3,9 @@
 # found in the LICENSE file.
 
 import abc
+from collections.abc import Callable, Collection, MutableSequence, Sequence
 import logging
-from typing import Callable, Collection, MutableSequence, NamedTuple, Optional, Sequence, Set
+from typing import NamedTuple
 
 from cros.factory.hwid.service.appengine import auth
 from cros.factory.hwid.service.appengine.data import config_data
@@ -166,8 +167,8 @@ class ProjectInfoShard(common_helper.HWIDServiceShardBase):
   def GetHwids(self, request):
     """Return a filtered list of HWIDs for the given project."""
     project = _NormalizeProjectString(request.project)
-    parse_filter_field: Callable = lambda value: set(filter(None, value)
-                                                    ) or None
+    parse_filter_field: Callable = (
+        lambda value: set(filter(None, value)) or None)
     try:
       action = self._hwid_action_manager.GetHWIDAction(project)
       hwids = action.EnumerateHWIDs(
@@ -240,7 +241,7 @@ class ProjectInfoShard(common_helper.HWIDServiceShardBase):
   @protorpc_utils.ProtoRPCServiceMethod
   @auth.RpcCheck
   def GetPotentiallySoftBrandedHwidPrefixes(self, unused_request):
-    hwid_prefixes: Set[str] = set()
+    hwid_prefixes: set[str] = set()
     for project in self._hwid_action_manager.ListProjects():
       action = self._hwid_action_manager.GetHWIDAction(project)
       try:
@@ -380,7 +381,7 @@ class ProjectInfoShard(common_helper.HWIDServiceShardBase):
 
   def _CreateEligibilityCheckerBySpec(
       self, spec: _SoftBrandEligibilityCheckerSpec
-  ) -> Optional[_SoftBrandEligibilityChecker]:
+  ) -> _SoftBrandEligibilityChecker | None:
     """Create eligibility checker by given spec.
 
     Args:

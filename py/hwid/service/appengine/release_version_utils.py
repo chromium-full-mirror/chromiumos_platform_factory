@@ -2,10 +2,11 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+from collections.abc import Mapping
 import datetime
 import enum
 import logging
-from typing import Mapping, NamedTuple, Optional
+from typing import NamedTuple
 from xml.dom import minidom
 
 from google.cloud import bigquery
@@ -56,7 +57,7 @@ class ReleasedRepoCommit(ndb.Model):
   commit = ndb.StringProperty()
 
 
-def _ExtractRevisionFromManifest(dom, repo_name: str) -> Optional[str]:
+def _ExtractRevisionFromManifest(dom, repo_name: str) -> str | None:
   for project_node in dom.getElementsByTagName('project'):
     if project_node.getAttribute('name') == repo_name:
       return project_node.getAttribute('revision')

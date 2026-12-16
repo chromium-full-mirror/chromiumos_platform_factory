@@ -5,12 +5,12 @@
 """Tests for cros.factory.hwid.service.appengine.git_util"""
 
 import base64
+from collections.abc import Sequence
 import datetime
 import hashlib
 import http
 import os.path
 import random
-from typing import Optional, Sequence, Tuple
 import unittest
 from unittest import mock
 
@@ -29,7 +29,7 @@ from cros.factory.utils import type_utils
 # yapf: enable
 
 
-def _BuildGitTreeByFiles(files) -> Tuple[git_util.MemoryRepo, dw_objects.Tree]:
+def _BuildGitTreeByFiles(files) -> tuple[git_util.MemoryRepo, dw_objects.Tree]:
   repo = git_util.MemoryRepo('')
   tree = dw_objects.Tree()
   tree = repo.add_files(files, tree)
@@ -318,9 +318,9 @@ class GetCLInfoTest(unittest.TestCase):
     return _BuildGerritSuccResponse(json_obj)
 
   def _BuildGerritRelatedChangeInfos(
-      self, tot_commit_id: Optional[str] = None,
-      tot_cl_number: Optional[int] = None,
-      parent_cls_info: Optional[Sequence[Tuple[str, int]]] = None):
+      self, tot_commit_id: str | None = None,
+      tot_cl_number: int | None = None,
+      parent_cls_info: Sequence[tuple[str, int]] | None = None):
     json_obj = {
         'changes': [{
             'commit': {

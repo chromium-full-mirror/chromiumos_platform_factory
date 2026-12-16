@@ -3,7 +3,7 @@
 # found in the LICENSE file.
 """DLM product data model and its manager."""
 
-from typing import Optional, Sequence, Union
+from collections.abc import Sequence
 
 from google.cloud import ndb
 
@@ -53,7 +53,7 @@ class DLMDevice(ndb.Model):
 
 
 @ndb.transactional()
-def _SaveEntities(entities: Sequence[Union[DLMProduct, DLMDevice]]):
+def _SaveEntities(entities: Sequence[DLMProduct | DLMDevice]):
   for entity in entities:
     entity.key = ndb.Key(entity.ENTITY_KIND, entity.id)
   ndb.put_multi(entities)
@@ -75,7 +75,7 @@ class DLMProductManager:
       _SaveEntities(products)
 
   def UpdateDLMProductsByDeviceId(self, device_id: int, board: str,
-                                  model: Optional[str], device_type: int):
+                                  model: str | None, device_type: int):
     with self._ndb_connector.CreateClientContextWithGlobalCache():
       q = DLMProduct.query().filter(DLMProduct.device_id == device_id)
       products_to_update = []
@@ -90,7 +90,7 @@ class DLMProductManager:
       if products_to_update:
         ndb.model.put_multi(products_to_update)
 
-  def GetDLMDeviceByModel(self, model: str) -> Optional[DLMDevice]:
+  def GetDLMDeviceByModel(self, model: str) -> DLMDevice | None:
     with self._ndb_connector.CreateClientContextWithGlobalCache():
       return DLMDevice.query(DLMDevice.model == model).get()
 

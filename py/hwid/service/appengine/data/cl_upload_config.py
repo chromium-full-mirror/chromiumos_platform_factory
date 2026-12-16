@@ -3,10 +3,10 @@
 # found in the LICENSE file.
 
 import abc
+from collections.abc import Sequence
 import enum
 import logging
 import textwrap
-from typing import Optional, Sequence, Tuple, Union
 
 from google.cloud import ndb
 
@@ -114,20 +114,20 @@ class AbstractCLUploadManager(abc.ABC):
       git_url: str,
       auth_cookie: str,
       branch: str,
-      new_files: Sequence[Tuple[str, int, Union[str, bytes]]],
+      new_files: Sequence[tuple[str, int, str | bytes]],
       author: str,
       committer: str,
       commit_msg: str,
       is_prod_env: bool,
       *,
-      repo: Optional[git_util.MemoryRepo] = None,
-      topic: Optional[str] = None,
+      repo: git_util.MemoryRepo | None = None,
+      topic: str | None = None,
       verified: int = 0,
       auto_submit: bool = False,
       rubber_stamper: bool = False,
-      hashtags: Optional[Sequence[str]] = None,
-      files_to_delete: Optional[Sequence[str]] = None,
-  ) -> Tuple[Optional[str], Optional[int]]:
+      hashtags: Sequence[str] | None = None,
+      files_to_delete: Sequence[str] | None = None,
+  ) -> tuple[str | None, int | None]:
     """Creates a CL with given options.
 
     See git_util.CreateOrPatchCL() for descriptions of other arguments.
@@ -212,7 +212,7 @@ class AbstractCLUploadManager(abc.ABC):
     )
 
   def AbandonCL(self, dryrun: bool, review_host: str, auth_cookie: str,
-                change_id: str, reason: Optional[str] = None):
+                change_id: str, reason: str | None = None):
     """Abandons a CL.
 
     See git_util.AbandonCL() for descriptions of other arguments.
@@ -234,7 +234,7 @@ class AbstractCLUploadManager(abc.ABC):
 
     git_util.AbandonCL(review_host, auth_cookie, change_id, reason)
 
-  def _GetLatestContentHash(self, board: Optional[str] = None) -> Optional[str]:
+  def _GetLatestContentHash(self, board: str | None = None) -> str | None:
     """Gets the latest content hash.
 
     Args:
@@ -253,7 +253,7 @@ class AbstractCLUploadManager(abc.ABC):
       return entity.latest_content_hash if entity is not None else None
 
   def _SetLatestContentHash(self, content_hash: str,
-                            board: Optional[str] = None):
+                            board: str | None = None):
     """Sets the latest content hash.
 
     Args:
@@ -272,7 +272,7 @@ class AbstractCLUploadManager(abc.ABC):
       entity.put()
 
   @abc.abstractmethod
-  def ShouldCreateCL(self, content_hash: str, board: Optional[str] = None,
+  def ShouldCreateCL(self, content_hash: str, board: str | None = None,
                      force_create: bool = False) -> bool:
     """Checks if the CL should be created.
 
@@ -293,7 +293,7 @@ class VPGTargetsCLUploadManager(AbstractCLUploadManager):
   """CL upload manager for VPG targets."""
   _cl_type = CLType.VPG_TARGETS
 
-  def ShouldCreateCL(self, content_hash: str, board: Optional[str] = None,
+  def ShouldCreateCL(self, content_hash: str, board: str | None = None,
                      force_create: bool = False) -> bool:
     """See base class."""
     del board  # unused.
@@ -309,7 +309,7 @@ class VPGTargetsCLUploadManager(AbstractCLUploadManager):
       return False
     return True
 
-  def GetLatestVPGTargetsHash(self) -> Optional[str]:
+  def GetLatestVPGTargetsHash(self) -> str | None:
     """Gets the latest VPG targets content hash.
 
     Returns:
@@ -384,7 +384,7 @@ class PayloadCLUploadManager(AbstractCLUploadManager):
       return False
     return True
 
-  def ShouldCreateCL(self, content_hash: str, board: Optional[str] = None,
+  def ShouldCreateCL(self, content_hash: str, board: str | None = None,
                      force_create: bool = False) -> bool:
     """See base class."""
     if board is None:
@@ -401,7 +401,7 @@ class PayloadCLUploadManager(AbstractCLUploadManager):
       return False
     return True
 
-  def GetLatestHWIDMainCommit(self, board: str) -> Optional[str]:
+  def GetLatestHWIDMainCommit(self, board: str) -> str | None:
     """Gets the latest processed commit of HWID repo.
 
     Args:
@@ -433,7 +433,7 @@ class PayloadCLUploadManager(AbstractCLUploadManager):
       entity.commit = commit
       entity.put()
 
-  def GetLatestPayloadHash(self, board: str) -> Optional[str]:
+  def GetLatestPayloadHash(self, board: str) -> str | None:
     """Gets the latest payload content hash.
 
     Args:

@@ -4,7 +4,6 @@
 """Defines Preprocessors for HWID DBs."""
 
 import hashlib
-from typing import Optional
 
 from google.protobuf import text_format
 
@@ -20,7 +19,7 @@ class PreprocHWIDError(Exception):
   """Indicates an error regarding preprocessing HWID DB contents."""
 
 
-def NetstringHash(*args: Optional[str]) -> str:
+def NetstringHash(*args: str | None) -> str:
   sha1 = hashlib.sha1()
   for s in args:
     s = s or ''
@@ -120,7 +119,7 @@ class HWIDV3PreprocData(HWIDPreprocData):
 
   @classmethod
   def _ParseFeatureMatcherSource(
-      cls, database: v3_database.Database, feature_matcher_source: Optional[str]
+      cls, database: v3_database.Database, feature_matcher_source: str | None
   ) -> feature_matching.HWIDFeatureMatcher:
     if feature_matcher_source is None:
       feature_matcher_source = (
@@ -141,7 +140,7 @@ class HWIDV3PreprocData(HWIDPreprocData):
 
   @classmethod
   def _ParseBundleMetadataSource(
-      cls, bundle_metadata_source: Optional[str]) -> bundles_pb2.BundleMetadata:
+      cls, bundle_metadata_source: str | None) -> bundles_pb2.BundleMetadata:
     if bundle_metadata_source is None:
       return bundles_pb2.BundleMetadata()
     try:
@@ -153,8 +152,8 @@ class HWIDV3PreprocData(HWIDPreprocData):
 
   def __init__(self, board: str, project: str, raw_hwid_yaml: str,
                raw_hwid_yaml_internal: str, hwid_db_commit_id: str,
-               feature_matcher_source: Optional[str],
-               bundle_metadata_source: Optional[str]):
+               feature_matcher_source: str | None,
+               bundle_metadata_source: str | None):
     """Constructor.
 
     Requires one of hwid_file, hwid_yaml or hwid_data.

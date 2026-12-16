@@ -2,8 +2,8 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+from collections.abc import Sequence
 import logging
-from typing import Sequence
 
 from google.api_core import exceptions as google_api_exceptions
 from google.cloud import ndb

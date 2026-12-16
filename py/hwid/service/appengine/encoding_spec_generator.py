@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import Collection, Dict, Mapping, Optional, Sequence, Tuple
+from collections.abc import Collection, Mapping, Sequence
 
 import hardware_verifier_pb2  # pylint: disable=import-error
 import runtime_probe_pb2  # pylint: disable=import-error
@@ -20,7 +20,7 @@ _ProbeRequestSupportCategory = runtime_probe_pb2.ProbeRequest.SupportCategory
 class _AVLComplianceAcceptor(name_pattern_adapter.NameInfoAcceptor[bool]):
   """An acceptor to provide the AVL compliance."""
 
-  def AcceptRegularComp(self, cid: int, qid: Optional[int]) -> bool:
+  def AcceptRegularComp(self, cid: int, qid: int | None) -> bool:
     """See base class."""
     del cid, qid
     return True
@@ -61,8 +61,8 @@ class EncodingSpecGenerator:
       self,
       db: database.Database,
       vpg_waived_categories: Collection[_ProbeRequestSupportCategory],
-      vp_related_comps: Collection[Tuple[str, str]],
-      primary_identifiers: Mapping[Tuple[str, str], str],
+      vp_related_comps: Collection[tuple[str, str]],
+      primary_identifiers: Mapping[tuple[str, str], str],
       skip_fields: Collection[str],
       name_patterns: Mapping[str, name_pattern_adapter.NamePattern],
   ):
@@ -77,9 +77,9 @@ class EncodingSpecGenerator:
   @classmethod
   def Create(
       cls, db: database.Database, vpg_waived_categories: Collection[str],
-      vp_related_comps: Collection[Tuple[str, str]],
-      primary_identifiers: Mapping[Tuple[str, str],
-                                   str]) -> EncodingSpecGenerator:
+      vp_related_comps: Collection[tuple[str, str]],
+      primary_identifiers: Mapping[tuple[str, str], str]
+  ) -> EncodingSpecGenerator:
     """Creates an encoding spec generator for a specific HWID DB.
 
     Args:
@@ -159,7 +159,7 @@ class EncodingSpecGenerator:
       encoding_spec_categories: The valid categories in the encoding spec.
     """
     bit_ranges = []
-    category_first_zero_bit: Dict[_ProbeRequestSupportCategory, int] = {}
+    category_first_zero_bit: dict[_ProbeRequestSupportCategory, int] = {}
     pattern_datum = self._db.GetPattern(pattern_idx=pattern_id)
     start_idx = 0
     for field in pattern_datum.fields:

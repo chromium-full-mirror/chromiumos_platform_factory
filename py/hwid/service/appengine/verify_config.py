@@ -5,13 +5,13 @@
 """Verify HWID service configuration."""
 
 import argparse
+from collections.abc import Mapping
 import json
 import logging
 import os
 import pathlib
 import subprocess
 import sys
-from typing import Mapping, Optional
 
 import jsonschema
 import yaml
@@ -36,7 +36,7 @@ class VerifyError(Exception):
   """Raised if verifying fails."""
 
 
-def ReadGitFile(path_: pathlib.Path, commit: Optional[str] = None) -> str:
+def ReadGitFile(path_: pathlib.Path, commit: str | None = None) -> str:
   """Read a file from a specific commit in a Git repository at the specified
      path.
 
@@ -67,7 +67,7 @@ def IsChanged(path: pathlib.Path, repo_path: pathlib.Path) -> bool:
   return str(relpath) in presubmit_files.splitlines()
 
 
-def LoadConfigSchema(hwid_commit: Optional[str] = None) -> Mapping:
+def LoadConfigSchema(hwid_commit: str | None = None) -> Mapping:
   """Load the JSON schema for HWID service config."""
 
   hwid_db_metadata = yaml.safe_load(
@@ -85,8 +85,8 @@ def LoadConfigSchema(hwid_commit: Optional[str] = None) -> Mapping:
   return schema
 
 
-def VerifyConfig(commit: Optional[str] = None,
-                 hwid_commit: Optional[str] = None) -> bool:
+def VerifyConfig(commit: str | None = None,
+                 hwid_commit: str | None = None) -> bool:
   """Verify the HWID service config."""
 
   if not IsChanged(VPG_CONFIG_YAML_PATH, FACTORY_PRIVATE_DIR):

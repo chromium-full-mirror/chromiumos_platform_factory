@@ -4,10 +4,11 @@
 """Manager for operations on verification payload generator config files."""
 
 import collections
+from collections.abc import Mapping, Sequence
 import hashlib
 import logging
 import os
-from typing import Any, DefaultDict, Mapping, NamedTuple, Sequence, Set
+from typing import Any, NamedTuple
 
 from cros.factory.hwid.service.appengine.data import cl_upload_config
 from cros.factory.hwid.service.appengine.data import config_data as config_data_module
@@ -28,7 +29,7 @@ class VPGConfig:
 
   def __init__(self, boards_vp_on: Mapping[str, Any],
                models_force_vp_on: Mapping[str, Any],
-               models_force_vp_off: Mapping[str, Set]):
+               models_force_vp_off: Mapping[str, set]):
     self._boards_vp_on = boards_vp_on
     self._models_force_vp_on = models_force_vp_on
     self._models_force_vp_off = models_force_vp_off
@@ -158,7 +159,7 @@ class VPGConfigManager:
 
   def _GetProductStatusMapping(
       self, vpg_config: VPGConfig, live_hwid_repo: hwid_repo.HWIDRepo
-  ) -> Mapping[str, Mapping[str, Set[int]]]:
+  ) -> Mapping[str, Mapping[str, set[int]]]:
     """Get a mapping maps (board, model) to product status set.
 
     Args:
@@ -171,8 +172,9 @@ class VPGConfigManager:
     """
     dlm_products = self._dlm_product_manager.GetDLMProductsByBoards(
         vpg_config.target_boards)
-    product_status_mapping: DefaultDict[str, DefaultDict[str, Set[int]]] = (
-        collections.defaultdict(lambda: collections.defaultdict(set)))
+    product_status_mapping: collections.defaultdict[
+        str, collections.defaultdict[str, set[int]]] = collections.defaultdict(
+            lambda: collections.defaultdict(set))
     all_categories = vpg_module.GetAllProbeStatementGenerators().keys()
     for product in dlm_products:
       if (product.model not in live_hwid_repo.hwid_db_metadata_of_name or

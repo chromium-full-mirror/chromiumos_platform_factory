@@ -6,7 +6,6 @@ import os
 import os.path
 import re
 import tempfile
-from typing import Optional
 import unittest
 from unittest import mock
 
@@ -461,8 +460,8 @@ class HWIDV3SelfServiceActionHelperTest(unittest.TestCase):
         self.assertIsNotNone(checker)
 
   def _CreateStubBatteryConfigFetcher(
-      self, *, battery_config_contents: Optional[bytes] = None,
-      last_version: Optional[str] = None) -> hwid_action.IBatteryConfigFetcher:
+      self, *, battery_config_contents: bytes | None = None,
+      last_version: str | None = None) -> hwid_action.IBatteryConfigFetcher:
 
     class StubBatteryConfigFetcher(hwid_action.IBatteryConfigFetcher):
 
@@ -510,8 +509,8 @@ class HWIDV3SelfServiceActionHelperTest(unittest.TestCase):
         actual, bundles_pb2.BundleMetadata.BatteryConfig(change_commit='12345'))
 
   def _LoadPreprocDataAndSSHelper(self, testdata_name, commit_id='COMMIT-ID',
-                                  feature_matcher_source: Optional[str] = None,
-                                  bundle_metadata_source: Optional[str] = None):
+                                  feature_matcher_source: str | None = None,
+                                  bundle_metadata_source: str | None = None):
     preproc_data = hwid_preproc_data.HWIDV3PreprocData(
         'CHROMEBOOK', 'CHROMEBOOK',
         file_utils.ReadFile(os.path.join(_TESTDATA_PATH, testdata_name)),

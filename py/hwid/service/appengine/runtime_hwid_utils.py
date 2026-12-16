@@ -4,7 +4,8 @@
 """Runtime HWID utility functions."""
 
 import collections
-from typing import Mapping, NamedTuple, Optional, Sequence, Tuple
+from collections.abc import Mapping, Sequence
+from typing import NamedTuple
 
 import runtime_probe_pb2  # pylint: disable=import-error
 
@@ -96,7 +97,7 @@ def GetRuntimeHWIDComponents(runtime_hwid_comps: str) -> RuntimeHWIDComponents:
 
 
 def ExtractRuntimeHWID(
-    hwid_string: str) -> Tuple[str, Optional[RuntimeHWIDComponents]]:
+    hwid_string: str) -> tuple[str, RuntimeHWIDComponents | None]:
   """Extract Runtime HWID into different parts.
 
   Extract Runtime HWID into two string parts: (masked) Factory HWID and Runtime

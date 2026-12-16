@@ -3,9 +3,9 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+from collections.abc import Collection, Mapping
 import itertools
 import textwrap
-from typing import Collection, Mapping, Optional
 import unittest
 
 import yaml
@@ -17,14 +17,14 @@ from cros.factory.utils import type_utils
 
 def _BuildDLMComponentEntry(
     cid: int,
-    qid: Optional[int] = None,
+    qid: int | None = None,
     *,
     is_subcomp: bool = False,
-    cpu_property: Optional[Mapping] = None,
-    virtual_dimm_property: Optional[Mapping] = None,
-    storage_function_property: Optional[Mapping] = None,
-    display_panel_property: Optional[Mapping] = None,
-    camera_property: Optional[Mapping] = None,
+    cpu_property: Mapping | None = None,
+    virtual_dimm_property: Mapping | None = None,
+    storage_function_property: Mapping | None = None,
+    display_panel_property: Mapping | None = None,
+    camera_property: Mapping | None = None,
 ) -> features.DLMComponentEntry:
 
   def _BuildIfNotNone(cls, kwargs):
@@ -53,8 +53,8 @@ def _BuildDLMComponentDatabase(
 
 
 def _BuildDatabaseForTest(
-    encoded_fields_section: str, pattern_section: Optional[str] = None,
-    comp_values: Optional[Mapping[str, Mapping[str, str]]] = None
+    encoded_fields_section: str, pattern_section: str | None = None,
+    comp_values: Mapping[str, Mapping[str, str]] | None = None
 ) -> db_module.Database:
   """Builds a valid HWID DB instance from minimum hints.
 

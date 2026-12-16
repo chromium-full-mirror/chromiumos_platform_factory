@@ -6,7 +6,7 @@
 This file is also the place that all the binding is done for various components.
 """
 
-from typing import Collection
+from collections.abc import Collection
 
 from cros.factory.hwid.service.appengine.hwid_api_helpers import bom_and_configless_helper as bc_helper_module
 from cros.factory.hwid.service.appengine.hwid_api_helpers import common_helper

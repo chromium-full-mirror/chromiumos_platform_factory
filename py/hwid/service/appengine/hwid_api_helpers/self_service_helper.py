@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import abc
+from collections.abc import Callable, Collection, Iterator, Mapping, MutableMapping, MutableSequence, Sequence
 import datetime
 import difflib
 import functools
@@ -14,7 +15,7 @@ import os.path
 import re
 import textwrap
 import time
-from typing import Callable, Collection, Iterator, Mapping, MutableMapping, MutableSequence, NamedTuple, Optional, Sequence, Set, Tuple, Type
+from typing import NamedTuple
 import uuid
 
 from google.protobuf import json_format
@@ -54,9 +55,9 @@ _SESSION_TIMEOUT = 3 * 60  # 3 minutes
 
 class SessionCache(NamedTuple):
   project: str
-  new_hwid_db_editable_section: Optional[str]
-  change_unit_manager: Optional[change_unit_utils.ChangeUnitManager] = None
-  avl_resource: Optional[hwid_api_messages_pb2.HwidDbExternalResource] = None
+  new_hwid_db_editable_section: str | None
+  change_unit_manager: change_unit_utils.ChangeUnitManager | None = None
+  avl_resource: hwid_api_messages_pb2.HwidDbExternalResource | None = None
 
 
 _HWID_DB_COMMIT_STATUS_TO_PROTOBUF_HWID_CL_STATUS = {
@@ -119,7 +120,7 @@ _ApplyFunction = Callable[[database.WritableDatabase], None]
 
 
 def _ConvertTouchedSectionToMsg(
-    touched_sections: Optional[hwid_action.DBHWIDTouchSections]
+    touched_sections: hwid_action.DBHWIDTouchSections | None
 ) -> _AnalysisReportMsg.HwidSectionChange:
   if not touched_sections:
     return _AnalysisReportMsg.HwidSectionChange()
@@ -183,7 +184,7 @@ class _GenerateCompInfoMsgAcceptor(
   """An acceptor to generate a ComponentInfo proto message."""
 
   def AcceptRegularComp(self, cid: int,
-                        qid: Optional[int]) -> _AnalysisReportMsg.ComponentInfo:
+                        qid: int | None) -> _AnalysisReportMsg.ComponentInfo:
     """See base class."""
     return _AnalysisReportMsg.ComponentInfo(
         avl_info=_AvlInfo(cid=cid, qid=qid), has_avl=True)
@@ -248,7 +249,7 @@ def _ConvertCompInfoToMsg(
 
 
 def _CheckIfHWIDDBCLShouldBeAbandoned(
-    cl_info: hwid_repo.HWIDDBCLInfo) -> Tuple[bool, Optional[str]]:
+    cl_info: hwid_repo.HWIDDBCLInfo) -> tuple[bool, str | None]:
   """Determines whether a HWID DB CL should be abandoned.
 
   Args:
@@ -275,7 +276,7 @@ def _CheckIfHWIDDBCLShouldBeAbandoned(
 
 def _ConvertChangeUnitToMsg(
     change_unit: change_unit_utils.ChangeUnit, data_source: _DataSource,
-    avl_suggestion: Optional[_ChangeUnitMsg.AVLSuggestion] = None
+    avl_suggestion: _ChangeUnitMsg.AVLSuggestion | None = None
 ) -> _ChangeUnitMsg:
   msg = _ChangeUnitMsg(data_source=data_source, avl_suggestion=avl_suggestion)
   if isinstance(change_unit, change_unit_utils.CompChange):
@@ -403,7 +404,7 @@ def _HasCoveredBundleUUID(db: database.Database, request_uuid: str) -> bool:
 class FeatureMatcherBuildResult(NamedTuple):
   has_warnings: bool
   commit_message: str
-  feature_matcher_source: Optional[str]
+  feature_matcher_source: str | None
 
 
 class FeatureMatcherBuilder(abc.ABC):
@@ -414,7 +415,7 @@ class FeatureMatcherBuilder(abc.ABC):
   def Create(
       cls, db: database.Database,
       extra_resource: hwid_api_messages_pb2.HwidDbExternalResource
-  ) -> 'FeatureMatcherBuilder':
+  ) -> FeatureMatcherBuilder:
     """Creates a new builder instance.
 
     Args:
@@ -468,7 +469,7 @@ class FeatureMatcherBuilderImpl(FeatureMatcherBuilder):
 
   def _GetCPUProperty(
       self, dlm_component_info: hwid_api_messages_pb2.DlmComponentInfo
-  ) -> Optional[features.CPUProperty]:
+  ) -> features.CPUProperty | None:
     if not dlm_component_info.is_cpu:
       return None
     cpu_info = dlm_component_info.cpu_info
@@ -480,7 +481,7 @@ class FeatureMatcherBuilderImpl(FeatureMatcherBuilder):
         compatible_versions=cpu_info.feature_compatible_versions)
 
   def _GetIntegerProbeValueFromHWID(self, comp_info,
-                                    field_name) -> Optional[int]:
+                                    field_name) -> int | None:
     try:
       return int(comp_info.values[field_name])
     except (KeyError, ValueError):
@@ -488,7 +489,7 @@ class FeatureMatcherBuilderImpl(FeatureMatcherBuilder):
 
   def _EnumerateHWIDRelatedComponents(
       self, component_type: str, dlm_id: features.DLMComponentEntryID
-  ) -> Iterator[Tuple[str, database.ComponentInfo]]:
+  ) -> Iterator[tuple[str, database.ComponentInfo]]:
     np = self._npa.GetNamePattern(component_type)
     for db_comp_name, db_comp_info in self._db.GetComponents(
         component_type, include_default=False).items():
@@ -500,11 +501,11 @@ class FeatureMatcherBuilderImpl(FeatureMatcherBuilder):
   def _GetVirtualDIMMProperty(
       self,
       dlm_component_info: hwid_api_messages_pb2.DlmComponentInfo,
-  ) -> Optional[features.VirtualDIMMProperty]:
+  ) -> features.VirtualDIMMProperty | None:
     return (features.VirtualDIMMProperty()
             if dlm_component_info.is_dram else None)
 
-  def _GuessHWIDDBStorageSizeInBytes(self, comp_info) -> Optional[int]:
+  def _GuessHWIDDBStorageSizeInBytes(self, comp_info) -> int | None:
     size_in_bytes = self._GetIntegerProbeValueFromHWID(comp_info, 'size')
     if size_in_bytes and size_in_bytes > 0:
       return size_in_bytes
@@ -523,7 +524,7 @@ class FeatureMatcherBuilderImpl(FeatureMatcherBuilder):
       self,
       dlm_id: features.DLMComponentEntryID,
       dlm_component_info: hwid_api_messages_pb2.DlmComponentInfo,
-  ) -> Optional[features.StorageFunctionProperty]:
+  ) -> features.StorageFunctionProperty | None:
     if not dlm_component_info.is_storage:
       return None
 
@@ -556,7 +557,7 @@ class FeatureMatcherBuilderImpl(FeatureMatcherBuilder):
       self,
       dlm_id: features.DLMComponentEntryID,
       dlm_component_info: hwid_api_messages_pb2.DlmComponentInfo,
-  ) -> Optional[features.DisplayProperty]:
+  ) -> features.DisplayProperty | None:
     if not dlm_component_info.is_display_panel:
       return None
 
@@ -593,7 +594,7 @@ class FeatureMatcherBuilderImpl(FeatureMatcherBuilder):
 
   def _GetCameraProperty(
       self, dlm_component_info: hwid_api_messages_pb2.DlmComponentInfo
-  ) -> Optional[features.CameraProperty]:
+  ) -> features.CameraProperty | None:
     if not dlm_component_info.is_camera:
       return None
 
@@ -695,11 +696,11 @@ class EmptyBatteryConfigFetcher(hwid_action.IBatteryConfigFetcher):
   """An implementation that behaves as no any battery config exists."""
 
   def FetchContents(self, board: str, project: str,
-                    version: str) -> Optional[bytes]:
+                    version: str) -> bytes | None:
     """See base class."""
     return None
 
-  def GetLastVersion(self, board: str, project: str) -> Optional[str]:
+  def GetLastVersion(self, board: str, project: str) -> str | None:
     """See base class."""
     return None
 
@@ -722,7 +723,7 @@ class TOTBatteryConfigFetcher(hwid_action.IBatteryConfigFetcher):
             f'{model_name.lower()}.battery_config.json')
 
   def FetchContents(self, board: str, project: str,
-                    version: str) -> Optional[bytes]:
+                    version: str) -> bytes | None:
     """See base class."""
     battery_config_path_in_repo = self._BuildBatteryConfigFilePath(
         board, project)
@@ -730,7 +731,7 @@ class TOTBatteryConfigFetcher(hwid_action.IBatteryConfigFetcher):
         self._gerrit_review_url, self._repo_name, battery_config_path_in_repo,
         commit_id=version, auth_cookie=self._git_auth_cookie_getter())
 
-  def GetLastVersion(self, board: str, project: str) -> Optional[str]:
+  def GetLastVersion(self, board: str, project: str) -> str | None:
     """See base class."""
     file_path = self._BuildBatteryConfigFilePath(board, project)
     return git_util.GetLastMergedChangeCommit(
@@ -748,12 +749,12 @@ class SelfServiceShard(common_helper.HWIDServiceShardBase):
       avl_converter_manager: converter_utils.ConverterManager,
       session_cache_adapter: memcache_adapter.IMemcacheAdapter,
       avl_metadata_manager: avl_metadata_util.AVLMetadataManager,
-      feature_matcher_builder_class: Type[FeatureMatcherBuilder],
+      feature_matcher_builder_class: type[FeatureMatcherBuilder],
       battery_config_fetcher: hwid_action.IBatteryConfigFetcher,
       vpg_targets_data_manager: vpg_targets_data.VPGTargetsDataManager,
       dlm_product_manager: dlm_product_data.DLMProductManager,
       is_prod_env: bool,
-      cq_count_over_limit_cl_reviewers: Optional[Sequence[str]] = None,
+      cq_count_over_limit_cl_reviewers: Sequence[str] | None = None,
   ):
     self._hwid_action_manager = hwid_action_manager_inst
     self._hwid_repo_manager = hwid_repo_manager
@@ -1453,7 +1454,7 @@ class SelfServiceShard(common_helper.HWIDServiceShardBase):
                            old_hwid_db_editable_section))
     action.ConvertToInternalHWIDDB(avl_converter, new_db)
 
-    apply_functions: Sequence[Tuple[_ApplyFunction, _DataSource]] = [
+    apply_functions: Sequence[tuple[_ApplyFunction, _DataSource]] = [
         (lambda x: None, _DataSource.HWID_CONFIG),
         (functools.partial(
             dlm_component_list.PatchComponentList,
@@ -1696,7 +1697,7 @@ class SelfServiceShard(common_helper.HWIDServiceShardBase):
         diff='\n'.join(line.rstrip() for line in diff))
 
   def _GetRepoAndAction(
-      self, project: str) -> Tuple[hwid_repo.HWIDRepo, hwid_action.HWIDAction]:
+      self, project: str) -> tuple[hwid_repo.HWIDRepo, hwid_action.HWIDAction]:
     live_repo = self._hwid_repo_manager.GetLiveHWIDRepo()
     try:
       self._UpdateHWIDDBDataIfNeed(live_repo, project)
@@ -1782,9 +1783,8 @@ class SelfServiceShard(common_helper.HWIDServiceShardBase):
       description: str,
       bug_number: int,
       *,
-      cl_change_id_suggestions: Tuple[Optional[str],
-                                      Optional[str]] = (None, None),
-  ) -> Tuple[change_unit_utils.ChangeSplitResult, int, int, int, str]:
+      cl_change_id_suggestions: tuple[str | None, str | None] = (None, None),
+  ) -> tuple[change_unit_utils.ChangeSplitResult, int, int, int, str]:
     """Create or patch splitted CL.
 
     Args:
@@ -1812,11 +1812,11 @@ class SelfServiceShard(common_helper.HWIDServiceShardBase):
         db: database.Database,
         msg: str,
         change_unit_identities: Sequence[str],
-        change_id: Optional[str],
+        change_id: str | None,
         bot_commit: bool = False,
         commit_queue: bool = False,
         include_feature_matcher_source: bool = False,
-    ) -> Tuple[int, str]:
+    ) -> tuple[int, str]:
 
       warning_commit_msg_list = []
       has_warning = any(
@@ -1851,8 +1851,8 @@ class SelfServiceShard(common_helper.HWIDServiceShardBase):
       new_hwid_db_contents_internal = action.PatchHeader(
           new_hwid_db_editable_section_internal)
 
-      reviewers: Set[str] = set()
-      ccs: Set[str] = set()
+      reviewers: set[str] = set()
+      ccs: set[str] = set()
       for identity in change_unit_identities:
         ccs.update(approval_infos[identity].ccs)
         reviewers.update(approval_infos[identity].reviewers)

@@ -5,9 +5,9 @@
 
 """Tests for memcache_adapter."""
 
+from collections.abc import Mapping
 import pickle
 import time
-from typing import Mapping
 import unittest
 from unittest import mock
 

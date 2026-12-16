@@ -4,7 +4,6 @@
 """Shared utilities for all hwid_api related modules."""
 
 import re
-from typing import Optional, Type
 
 from cros.factory.hwid.service.appengine.proto import hwid_api_messages_pb2  # pylint: disable=no-name-in-module
 from cros.factory.hwid.v3 import common as v3_common
@@ -36,27 +35,29 @@ HWID_STRING_OF_SUPPORT_STATUS_CASE = {
 }
 
 
-class GenerateAVLInfoAcceptor(name_pattern_adapter.NameInfoAcceptor[Optional[
-    hwid_api_messages_pb2.AvlInfo]]):
+class GenerateAVLInfoAcceptor(
+    name_pattern_adapter.NameInfoAcceptor[
+        hwid_api_messages_pb2.AvlInfo | None]):
   """An acceptor to generate an AvlInfo proto message."""
 
   def AcceptRegularComp(
       self, cid: int,
-      qid: Optional[int]) -> Optional[hwid_api_messages_pb2.AvlInfo]:
+      qid: int | None) -> hwid_api_messages_pb2.AvlInfo | None:
     """See base class."""
     return hwid_api_messages_pb2.AvlInfo(cid=cid, qid=qid)
 
-  def AcceptSubcomp(self, cid: int) -> Optional[hwid_api_messages_pb2.AvlInfo]:
+  def AcceptSubcomp(self, cid: int) -> hwid_api_messages_pb2.AvlInfo | None:
     """See base class."""
     return hwid_api_messages_pb2.AvlInfo(cid=cid, is_subcomp=True)
 
-  def AcceptUntracked(self) -> Optional[hwid_api_messages_pb2.AvlInfo]:
+  def AcceptUntracked(self) -> hwid_api_messages_pb2.AvlInfo | None:
     """See base class."""
     return None
 
-  def AcceptLegacy(
-      self, raw_comp_name: str) -> Optional[hwid_api_messages_pb2.AvlInfo]:
+  def AcceptLegacy(  # pylint: disable=useless-return
+      self, raw_comp_name: str) -> hwid_api_messages_pb2.AvlInfo | None:
     """See base class."""
+    del raw_comp_name  # unused
     return None
 
 
@@ -95,6 +96,6 @@ def ConvertExceptionToProtoRPCException(ex):
       protorpc_utils.RPCCanonicalErrorCode.INTERNAL, str(ex))
 
 
-HWIDServiceShardBase: Type = protorpc_utils.CreateProtoRPCServiceShardBase(
+HWIDServiceShardBase: type = protorpc_utils.CreateProtoRPCServiceShardBase(
     'HWIDServiceShardBase',
     hwid_api_messages_pb2.DESCRIPTOR.services_by_name['HwidService'])

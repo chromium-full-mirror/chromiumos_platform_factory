@@ -6,7 +6,6 @@
 import datetime
 import os
 import textwrap
-from typing import Dict
 import unittest
 from unittest import mock
 
@@ -312,7 +311,7 @@ class HWIDRepoTest(HWIDRepoBaseTest):
     self.assertEqual(self._hwid_repo.hwid_db_commit_id,
                      self._fake_repo.head().decode('utf-8'))
 
-  def _AddFilesToFakeRepo(self, contents_of_pathname: Dict[str, bytes]):
+  def _AddFilesToFakeRepo(self, contents_of_pathname: dict[str, bytes]):
     updated_tree = self._fake_repo.add_files(
         [(p, 0o100644, c) for p, c in contents_of_pathname.items()])
     self._fake_repo.do_commit(message=b'add test files', tree=updated_tree.id)

@@ -3,11 +3,11 @@
 # found in the LICENSE file.
 """Facade for interfacing with various storage mechanisms."""
 
+from collections.abc import Sequence
 import contextlib
 import functools
 import logging
 import os.path
-from typing import Optional, Sequence, Union
 
 import google.cloud.exceptions  # type: ignore #TODO(b/338318729) Fixit!
 from google.cloud import storage
@@ -58,14 +58,14 @@ class CloudStorageAdapter(filesystem_adapter.IFileSystemAdapter):
     return self._storage_client.bucket(self._bucket_name)
 
   def _ReadFile(self, path: str,
-                encoding: Optional[str] = 'utf-8') -> Union[str, bytes]:
+                encoding: str | None = 'utf-8') -> str | bytes:
     """See base class."""
     blob = self._storage_bucket.blob(path)
     return (blob.download_as_text(
         encoding=encoding) if encoding else blob.download_as_bytes())
 
-  def _WriteFile(self, path: str, content: Union[str, bytes],
-                 encoding: Optional[str] = 'utf-8'):
+  def _WriteFile(self, path: str, content: str | bytes,
+                 encoding: str | None = 'utf-8'):
     """See base class."""
     blob = self._storage_bucket.blob(path)
     logging.debug('Writing file: %s', blob.path)
@@ -82,7 +82,7 @@ class CloudStorageAdapter(filesystem_adapter.IFileSystemAdapter):
     logging.debug('Deleting file: %s', blob.path)
     blob.delete()
 
-  def _ListFiles(self, prefix: Optional[str] = None) -> Sequence[str]:
+  def _ListFiles(self, prefix: str | None = None) -> Sequence[str]:
     """See base class."""
 
     if prefix is None:

@@ -3,8 +3,8 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+from collections.abc import Collection, Mapping, Sequence
 import os
-from typing import Collection, Mapping, Sequence, Set, Tuple
 import unittest
 from unittest import mock
 
@@ -37,7 +37,7 @@ _DEFAULT_ENCODED_FIELDS = [
 class EncodingSpecGeneratorTest(unittest.TestCase):
 
   def _GenerateVPRelatedComps(self,
-                              db: database.Database) -> Set[Tuple[str, str]]:
+                              db: database.Database) -> set[tuple[str, str]]:
     vp_related_comps = set()
     for comp_cls in db.GetComponentClasses():
       components = db.GetComponents(comp_cls)
@@ -67,7 +67,7 @@ class EncodingSpecGeneratorTest(unittest.TestCase):
         os.path.join(TESTDATA_DIR, 'model_a_db.yaml'), verify_checksum=False)
     vpg_waived_categories: Sequence[str] = []
     vp_related_comps = self._GenerateVPRelatedComps(db)
-    primary_identifiers: Mapping[Tuple[str, str], str] = {}
+    primary_identifiers: Mapping[tuple[str, str], str] = {}
     encoding_spec_generator = (
         encoding_spec_generator_module.EncodingSpecGenerator.Create(
             db, vpg_waived_categories, vp_related_comps, primary_identifiers))
@@ -103,7 +103,7 @@ class EncodingSpecGeneratorTest(unittest.TestCase):
     self._UpdateCompStatus(db, 'video', common.ComponentStatus.supported)
     vpg_waived_categories: Sequence[str] = []
     vp_related_comps = self._GenerateVPRelatedComps(db)
-    primary_identifiers: Mapping[Tuple[str, str], str] = {}
+    primary_identifiers: Mapping[tuple[str, str], str] = {}
     encoding_spec_generator = (
         encoding_spec_generator_module.EncodingSpecGenerator.Create(
             db, vpg_waived_categories, vp_related_comps, primary_identifiers))
@@ -136,7 +136,7 @@ class EncodingSpecGeneratorTest(unittest.TestCase):
         os.path.join(TESTDATA_DIR, 'model_a_db.yaml'), verify_checksum=False)
     vpg_waived_categories: Sequence[str] = ['touchscreen']
     vp_related_comps = self._GenerateVPRelatedComps(db)
-    primary_identifiers: Mapping[Tuple[str, str], str] = {}
+    primary_identifiers: Mapping[tuple[str, str], str] = {}
     encoding_spec_generator = (
         encoding_spec_generator_module.EncodingSpecGenerator.Create(
             db, vpg_waived_categories, vp_related_comps, primary_identifiers))
@@ -167,7 +167,7 @@ class EncodingSpecGeneratorTest(unittest.TestCase):
         os.path.join(TESTDATA_DIR, 'model_a_db.yaml'), verify_checksum=False)
     vpg_waived_categories: Sequence[str] = []
     vp_related_comps = self._GenerateVPRelatedComps(db)
-    primary_identifiers: Mapping[Tuple[str, str], str] = {}
+    primary_identifiers: Mapping[tuple[str, str], str] = {}
     encoding_spec_generator = (
         encoding_spec_generator_module.EncodingSpecGenerator.Create(
             db, vpg_waived_categories, vp_related_comps, primary_identifiers))
@@ -204,7 +204,7 @@ class EncodingSpecGeneratorTest(unittest.TestCase):
         os.path.join(TESTDATA_DIR, 'model_b_db.yaml'), verify_checksum=False)
     vpg_waived_categories: Sequence[str] = []
     vp_related_comps = self._GenerateVPRelatedComps(db)
-    primary_identifiers: Mapping[Tuple[str, str], str] = {}
+    primary_identifiers: Mapping[tuple[str, str], str] = {}
     encoding_spec_generator = (
         encoding_spec_generator_module.EncodingSpecGenerator.Create(
             db, vpg_waived_categories, vp_related_comps, primary_identifiers))
@@ -243,7 +243,7 @@ class EncodingSpecGeneratorTest(unittest.TestCase):
     self._UpdateCompStatus(db, 'video', common.ComponentStatus.supported)
     vpg_waived_categories: Sequence[str] = []
     vp_related_comps = self._GenerateVPRelatedComps(db)
-    primary_identifiers: Mapping[Tuple[str, str], str] = {}
+    primary_identifiers: Mapping[tuple[str, str], str] = {}
     encoding_spec_generator = (
         encoding_spec_generator_module.EncodingSpecGenerator.Create(
             db, vpg_waived_categories, vp_related_comps, primary_identifiers))
@@ -276,7 +276,7 @@ class EncodingSpecGeneratorTest(unittest.TestCase):
         os.path.join(TESTDATA_DIR, 'model_b_db.yaml'), verify_checksum=False)
     vpg_waived_categories: Sequence[str] = ['camera']
     vp_related_comps = self._GenerateVPRelatedComps(db)
-    primary_identifiers: Mapping[Tuple[str, str], str] = {}
+    primary_identifiers: Mapping[tuple[str, str], str] = {}
     encoding_spec_generator = (
         encoding_spec_generator_module.EncodingSpecGenerator.Create(
             db, vpg_waived_categories, vp_related_comps, primary_identifiers))
@@ -308,7 +308,7 @@ class EncodingSpecGeneratorTest(unittest.TestCase):
     vp_related_comps = self._GenerateVPRelatedComps(db)
     vp_related_comps.remove(('camera', 'camera_4'))
     vp_related_comps.remove(('storage', 'storage_subcomp_7'))
-    primary_identifiers: Mapping[Tuple[str, str], str] = {}
+    primary_identifiers: Mapping[tuple[str, str], str] = {}
     encoding_spec_generator = (
         encoding_spec_generator_module.EncodingSpecGenerator.Create(
             db, vpg_waived_categories, vp_related_comps, primary_identifiers))
@@ -345,7 +345,7 @@ class EncodingSpecGeneratorTest(unittest.TestCase):
     vpg_waived_categories: Sequence[str] = []
     vp_related_comps = self._GenerateVPRelatedComps(db)
     vp_related_comps.remove(('touchpad', 'touchpad_10_10'))
-    primary_identifiers: Mapping[Tuple[str, str], str] = {}
+    primary_identifiers: Mapping[tuple[str, str], str] = {}
     encoding_spec_generator = (
         encoding_spec_generator_module.EncodingSpecGenerator.Create(
             db, vpg_waived_categories, vp_related_comps, primary_identifiers))
@@ -382,7 +382,7 @@ class EncodingSpecGeneratorTest(unittest.TestCase):
     self._UpdateCompGroup(db, 'storage', 'storage_6_6', 'storage_subcomp_7#3')
     vpg_waived_categories: Sequence[str] = []
     vp_related_comps = self._GenerateVPRelatedComps(db)
-    primary_identifiers: Mapping[Tuple[str, str], str] = {}
+    primary_identifiers: Mapping[tuple[str, str], str] = {}
     encoding_spec_generator = (
         encoding_spec_generator_module.EncodingSpecGenerator.Create(
             db, vpg_waived_categories, vp_related_comps, primary_identifiers))
@@ -419,7 +419,7 @@ class EncodingSpecGeneratorTest(unittest.TestCase):
         os.path.join(TESTDATA_DIR, 'model_b_db.yaml'), verify_checksum=False)
     vpg_waived_categories: Sequence[str] = []
     vp_related_comps = self._GenerateVPRelatedComps(db)
-    primary_identifiers: Mapping[Tuple[str, str], str] = {
+    primary_identifiers: Mapping[tuple[str, str], str] = {
         ('camera', 'camera_4'): 'camera_5_5',
         ('storage', 'storage_subcomp_7#3'): 'storage_6_6',
     }
@@ -465,8 +465,8 @@ class EncodingSpecGeneratorTest(unittest.TestCase):
   ):
     mock_db = mock.create_autospec(database.Database, instance=True)
     vpg_waived_categories: Sequence[str] = []
-    vp_related_comps: Collection[Tuple[str, str]] = set()
-    primary_identifiers: Mapping[Tuple[str, str], str] = {}
+    vp_related_comps: Collection[tuple[str, str]] = set()
+    primary_identifiers: Mapping[tuple[str, str], str] = {}
     encoding_spec_generator = (
         encoding_spec_generator_module.EncodingSpecGenerator.Create(
             mock_db, vpg_waived_categories, vp_related_comps,

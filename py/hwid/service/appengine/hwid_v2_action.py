@@ -4,7 +4,6 @@
 """Defines available actions for HWIDv2 DBs."""
 
 import re
-from typing import List, Optional
 
 from cros.factory.hwid.service.appengine import feature_matching
 from cros.factory.hwid.service.appengine import hwid_action
@@ -19,10 +18,10 @@ class HWIDV2Action(hwid_action.HWIDAction):
     self._preproc_data = hwid_v2_preproc_data
 
   def GetBOMAndConfigless(
-      self, hwid_string: str, verbose: Optional[bool] = False,
-      vpg_config: Optional[
-          vpg_config_module.VerificationPayloadGeneratorConfig] = None,
-      require_vp_info: Optional[bool] = False):
+      self, hwid_string: str, verbose: bool | None = False,
+      vpg_config: (
+          vpg_config_module.VerificationPayloadGeneratorConfig | None) = None,
+      require_vp_info: bool | None = False):
     project, name, variant, volatile = self._SplitHWID(hwid_string)
 
     if project != self._preproc_data.project:
@@ -130,7 +129,7 @@ class HWIDV2Action(hwid_action.HWIDAction):
     return classes_set
 
   # yapf: disable
-  def GetComponents(self, with_classes: List[Optional[str]] = None):  # type: ignore #TODO(b/338318729) Fixit! # pylint: disable=line-too-long
+  def GetComponents(self, with_classes: list[str | None] = None):  # type: ignore #TODO(b/338318729) Fixit! # pylint: disable=line-too-long
     # yapf: enable
     # yapf: disable
     components = {}  # type: ignore #TODO(b/338318729) Fixit! # pylint: disable=line-too-long

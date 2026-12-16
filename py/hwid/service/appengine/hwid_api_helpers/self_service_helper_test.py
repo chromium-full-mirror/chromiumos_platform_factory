@@ -2,10 +2,10 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+from collections.abc import Mapping, Sequence
 import datetime
 import os
 import textwrap
-from typing import Mapping, Optional, Sequence, Tuple, Type
 import unittest
 from unittest import mock
 
@@ -111,20 +111,20 @@ _HWID_V3_REGION_AFTER_FILE = os.path.join(
 def _CreateFakeSelfServiceShard(
     modules: test_utils.FakeModuleCollection,
     hwid_repo_manager: hwid_repo.HWIDRepoManager,
-    hwid_action_manager_inst: Optional[
-        hwid_action_manager.HWIDActionManager] = None,
-    hwid_db_data_manager: Optional[hwid_db_data.HWIDDBDataManager] = None,
-    avl_converter_manager: Optional[converter_utils.ConverterManager] = None,
-    session_cache_adapter: Optional[memcache_adapter.MemcacheAdapter] = None,
-    avl_metadata_manager: Optional[avl_metadata_util.AVLMetadataManager] = None,
+    hwid_action_manager_inst: (
+        hwid_action_manager.HWIDActionManager | None) = None,
+    hwid_db_data_manager: hwid_db_data.HWIDDBDataManager | None = None,
+    avl_converter_manager: converter_utils.ConverterManager | None = None,
+    session_cache_adapter: memcache_adapter.MemcacheAdapter | None = None,
+    avl_metadata_manager: avl_metadata_util.AVLMetadataManager | None = None,
     feature_matcher_builder_class: (
-        Optional[Type[ss_helper_module.FeatureMatcherBuilder]]) = None,
-    battery_config_fetcher: Optional[hwid_action.IBatteryConfigFetcher] = None,
-    vpg_targets_data_manager: Optional[
-        vpg_targets_data.VPGTargetsDataManager] = None,
-    dlm_product_manager: Optional[dlm_product_data.DLMProductManager] = None,
+        type[ss_helper_module.FeatureMatcherBuilder] | None) = None,
+    battery_config_fetcher: hwid_action.IBatteryConfigFetcher | None = None,
+    vpg_targets_data_manager: (
+        vpg_targets_data.VPGTargetsDataManager | None) = None,
+    dlm_product_manager: dlm_product_data.DLMProductManager | None = None,
     is_prod_env: bool = False,
-    cq_count_over_limit_cl_reviewers: Optional[Sequence[str]] = None,
+    cq_count_over_limit_cl_reviewers: Sequence[str] | None = None,
 ) -> ss_helper_module.SelfServiceShard:
   avl_metadata_manager = (
       avl_metadata_manager or avl_metadata_util.AVLMetadataManager(
@@ -177,9 +177,9 @@ class FeatureMatcherBuilderImplTest(unittest.TestCase):
 
   def _BuildHWIDDBForTest(
       self,
-      components: Optional[Mapping[_ComponentClass,
-                                   Mapping[_ComponentName,
-                                           _ComponentValue]]] = None,
+      components: (
+          Mapping[_ComponentClass, Mapping[_ComponentName, _ComponentValue]]
+          | None) = None,
   ) -> database.Database:
     components = components or {}
     db_components = {}  # type: ignore
@@ -215,15 +215,15 @@ class FeatureMatcherBuilderImplTest(unittest.TestCase):
   def _CreateDLMComponentEntry(
       self,
       cid: int,
-      qid: Optional[int] = None,
+      qid: int | None = None,
       *,
       is_subcomp: bool = False,
-      cpu_property: Optional[features.CPUProperty] = None,
-      virtual_dimm_property: Optional[features.VirtualDIMMProperty] = None,
+      cpu_property: features.CPUProperty | None = None,
+      virtual_dimm_property: features.VirtualDIMMProperty | None = None,
       storage_function_property: (
-          Optional[features.StorageFunctionProperty]) = None,
-      display_property: Optional[features.DisplayProperty] = None,
-      camera_property: Optional[features.CameraProperty] = None,
+          features.StorageFunctionProperty | None) = None,
+      display_property: features.DisplayProperty | None = None,
+      camera_property: features.CameraProperty | None = None,
   ):
     return features.DLMComponentEntry(
         dlm_id=features.DLMComponentEntryID(cid=cid, qid=qid,
@@ -276,7 +276,7 @@ class FeatureMatcherBuilderImplTest(unittest.TestCase):
 
   def _AssertFeatureMatcherBuildResultSuccess(
       self, actual: ss_helper_module.FeatureMatcherBuildResult,
-      expect_warnings: Optional[Sequence[str]] = None):
+      expect_warnings: Sequence[str] | None = None):
     """Checks the given feature matcher build result is a success.
 
     Args:
@@ -294,7 +294,7 @@ class FeatureMatcherBuilderImplTest(unittest.TestCase):
 
   def _AssertFeatureMatcherBuildResultFailure(
       self, actual: ss_helper_module.FeatureMatcherBuildResult,
-      expect_errors: Optional[Sequence[str]] = None):
+      expect_errors: Sequence[str] | None = None):
     """Checks the given feature matcher build result is a failure.
 
     Args:
@@ -939,18 +939,20 @@ class SelfServiceShardTest(unittest.TestCase):
       status: hwid_repo.HWIDDBCLStatus,
       *,
       subject: str = 'subject',
-      review_status: Optional[hwid_repo.HWIDDBCLReviewStatus] = (
+      review_status: hwid_repo.HWIDDBCLReviewStatus | None = (
           hwid_repo.HWIDDBCLReviewStatus.NEUTRAL),
-      comment_threads: Optional[Sequence[
-          hwid_repo.HWIDDBCLCommentThread]] = None,
-      hashtags: Optional[Sequence[str]] = None,
-      mergeable: Optional[bool] = None,
-      created_time: Optional[datetime.datetime] = None,
-      bot_commit: Optional[bool] = None,
-      commit_queue: Optional[bool] = None,
-      parent_cl_ids: Optional[Sequence[Tuple[int, str]]] = None,
-      verified: Optional[bool] = None,
-      cl_messages: Optional[Sequence[hwid_repo.HWIDDBCLMessage]] = None,
+      comment_threads: (
+          Sequence[hwid_repo.HWIDDBCLCommentThread]
+          | None) = None,
+      hashtags: Sequence[str] | None = None,
+      mergeable: bool | None = None,
+      created_time: datetime.datetime | None = None,
+      bot_commit: bool | None = None,
+      commit_queue: bool | None = None,
+      parent_cl_ids: Sequence[tuple[int, str]] | None = None,
+      verified: bool | None = None,
+      cl_messages: (
+          Sequence[hwid_repo.HWIDDBCLMessage] | None) = None,
   ) -> hwid_repo.HWIDDBCLInfo:
     change_id = str(cl_number)
     if mergeable is None:
@@ -2546,7 +2548,8 @@ class SelfServiceShardTest(unittest.TestCase):
       def GenerateProbeConfigMatcherStatement(self):
         raise NotImplementedError
 
-      def GetProbeInfoSuggestion(self, component: Mapping[str, str]):
+      def GetProbeInfoSuggestion(
+          self, component: Mapping[str, str]):
         raise NotImplementedError
 
     class TestConverter1(avl_builder.IProbeInfoConverter):
@@ -2930,7 +2933,7 @@ class SelfServiceShardTest(unittest.TestCase):
 
   @classmethod
   def _CreateFakeHWIDBAction(cls, project: str, raw_db: str,
-                             board: Optional[str] = None):
+                             board: str | None = None):
     return hwid_v3_action.HWIDV3Action(
         hwid_preproc_data.HWIDV3PreprocData(board or project, project, raw_db,
                                             raw_db, 'TEST-COMMIT-ID', None,

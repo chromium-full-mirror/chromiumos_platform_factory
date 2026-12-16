@@ -4,10 +4,10 @@
 # found in the LICENSE file.
 """Tests for cros.hwid.service.appengine.hwid_api"""
 
+from collections.abc import Callable
 import functools
 import pathlib
 import textwrap
-from typing import Callable, Optional
 import unittest
 from unittest import mock
 
@@ -524,7 +524,7 @@ class ProtoRPCServiceTest(unittest.TestCase):
         unused_payload_config: config_data.CLSetting,
         unused_db: database.Database,
         commit: str,
-    ) -> Optional[feature_matching.HWIDFeatureMatcher]:
+    ) -> feature_matching.HWIDFeatureMatcher | None:
       mock_feature_matcher = mock.create_autospec(
           feature_matching.HWIDFeatureMatcher, instance=True)
       mock_feature_matcher.Match.side_effect = functools.partial(

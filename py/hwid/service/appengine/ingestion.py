@@ -4,9 +4,9 @@
 """Handler for ingestion."""
 
 import collections
+from collections.abc import Collection, Mapping
 import json
 import logging
-from typing import Collection, Mapping
 
 from google.cloud import tasks
 

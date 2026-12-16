@@ -6,13 +6,13 @@
 
 import abc
 import collections
-from collections.abc import Set
+from collections.abc import Callable, Mapping, Sequence, Set
 import hashlib
 import itertools
 import json
 import logging
 import re
-from typing import Callable, DefaultDict, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple, Union
+from typing import NamedTuple
 
 from google.protobuf import text_format
 import hardware_verifier_pb2  # pylint: disable=import-error
@@ -150,11 +150,11 @@ class _FieldRecord:
 
   def __init__(
       self,
-      hwid_field_names: Union[str, List[str]],
+      hwid_field_names: str | list[str],
       probe_statement_field_name: str,
-      value_converters: Union[IValueConverter, List[IValueConverter]],
+      value_converters: IValueConverter | list[IValueConverter],
       is_optional: bool = False,
-      skip_values: Optional[Set[str]] = None,
+      skip_values: Set[str] | None = None,
       expect_probe_value: bool = True,
   ):
     self.hwid_field_names = type_utils.MakeList(hwid_field_names)
@@ -167,7 +167,7 @@ class _FieldRecord:
       raise ValueError(f'Probe values {hwid_field_names} not used in expect '
                        'fields must be optional')
 
-  def GenerateExpectedFields(self, comp_values: dict) -> Optional[str]:
+  def GenerateExpectedFields(self, comp_values: dict) -> str | None:
     """Generates the expected field from a given component.
 
     This function generates the expected field from a given component using
@@ -581,14 +581,14 @@ class VerificationPayloadGenerationResult(NamedTuple):
   generated_file_contents: dict
   error_msgs: list
   payload_hash: str
-  primary_identifiers: DefaultDict[str, Dict]
+  primary_identifiers: collections.defaultdict[str, dict]
 
 
 class ComponentVerificationPayloadPiece(NamedTuple):
   is_duplicate: bool
-  error_msg: Optional[str]
-  probe_statement: Optional[probe_config_types.ComponentProbeStatement]
-  component_info: Optional[hardware_verifier_pb2.ComponentInfo]
+  error_msg: str | None
+  probe_statement: probe_config_types.ComponentProbeStatement | None
+  component_info: hardware_verifier_pb2.ComponentInfo | None
   support_status: str
 
 
@@ -612,7 +612,7 @@ _ProbeRequestSupportCategory = runtime_probe_pb2.ProbeRequest.SupportCategory
 def GenerateProbeStatement(
     ps_gens: Sequence[_ProbeStatementGenerator], comp_name: str,
     comp_info: database.ComponentInfo
-) -> Optional[ComponentVerificationPayloadPiece]:
+) -> ComponentVerificationPayloadPiece | None:
   err = None
   error_msg = None
   all_suitable_generator_and_ps = []
@@ -658,9 +658,10 @@ def GenerateProbeStatement(
 
 
 def GetAllComponentVerificationPayloadPieces(
-    db, vpg_config: Optional[
-        vpg_config_module.VerificationPayloadGeneratorConfig] = None,
-    skip_comp_names: Optional[set[str]] = None):
+    db,
+    vpg_config: (
+        vpg_config_module.VerificationPayloadGeneratorConfig | None) = None,
+    skip_comp_names: set[str] | None = None):
   """Generates materials for verification payload from each components in HWID.
 
   This function goes over each component in HWID one-by-one, and attempts to
@@ -774,7 +775,7 @@ def GetAllComponentVerificationPayloadPieces(
     return preprocessed
 
   def _CheckShouldSkipCamera(
-      camera: Optional[Mapping[str, Union[str, hwid_rule.Value]]]) -> bool:
+      camera: Mapping[str, str | hwid_rule.Value] | None) -> bool:
     """Check if we should skip generating probe statements for `camera`.
 
     Return True if the camera is an IPU node that is unexpectedly probed by the
@@ -841,9 +842,9 @@ class _UnionFindPrimaryIdentifiers:
   "skipped".
   """
   def __init__(self):
-    self._components: Dict[Tuple[str, str], Tuple[str, str]] = {}
+    self._components: dict[tuple[str, str], tuple[str, str]] = {}
 
-  def _Find(self, comp_key: Tuple[str, str]) -> Tuple[str, str]:
+  def _Find(self, comp_key: tuple[str, str]) -> tuple[str, str]:
     """Finds the primary component key for the given component key
 
     Args:
@@ -859,7 +860,7 @@ class _UnionFindPrimaryIdentifiers:
     return self._components[comp_key]
 
   def AddComponent(
-      self, skip_comp_key: Tuple[str, str], primary_comp_key: Tuple[str, str]
+      self, skip_comp_key: tuple[str, str], primary_comp_key: tuple[str, str]
   ):
     """Adds components to the primary identifiers.
 
@@ -880,7 +881,7 @@ class _UnionFindPrimaryIdentifiers:
 
     self._components[skip_comp_key] = primary_comp_key
 
-  def IsSkipComp(self, comp_key: Tuple[str, str]) -> bool:
+  def IsSkipComp(self, comp_key: tuple[str, str]) -> bool:
     """Checks if the given component is skipped.
 
     Args:
@@ -891,14 +892,14 @@ class _UnionFindPrimaryIdentifiers:
     """
     return self._components.get(comp_key, comp_key) != comp_key
 
-  def Export(self) -> Dict[Tuple[str, str], str]:
+  def Export(self) -> dict[tuple[str, str], str]:
     """Exports the primary identifiers.
 
     Returns:
       A dictionary that maps the skipped components to the primary components.
       The keys are tuples of component category and component name.
     """
-    primary_identifiers: Dict[Tuple[str, str], str] = {}
+    primary_identifiers: dict[tuple[str, str], str] = {}
     for skip_comp_key in self._components:
       primary_comp_key = self._Find(skip_comp_key)
       if skip_comp_key == primary_comp_key:
@@ -910,7 +911,7 @@ class _UnionFindPrimaryIdentifiers:
 
 
 def _CollectSkipCompPrimaryIdentifiers(
-      db: database.Database) -> Dict[Tuple[str, str], str]:
+      db: database.Database) -> dict[tuple[str, str], str]:
   """Collect primary identifiers that link components for which we skip
   generating probe statements to components in the probe configs.
 
@@ -926,9 +927,9 @@ def _CollectSkipCompPrimaryIdentifiers(
 
   def _ComponentKeyFunc(
       components: Mapping[str, database.ComponentInfo]
-  ) -> Callable[[str], Tuple[int, str]]:
+  ) -> Callable[[str], tuple[int, str]]:
 
-    def _KeyFunc(comp_name: str) -> Tuple[int, str]:
+    def _KeyFunc(comp_name: str) -> tuple[int, str]:
       """Key function for deciding which component to skip.
 
       The component with larger key returned by this function is going to be
@@ -1036,12 +1037,11 @@ def _CollectSkipCompPrimaryIdentifiers(
 
 
 def GenerateVerificationPayload(
-    dbs: Sequence[Tuple[
-        database.Database,
-        vpg_config_module.VerificationPayloadGeneratorConfig
-    ]],
-    encryption_key: Optional[str] = None,
-    salt: Optional[bytes] = None,
+    dbs: Sequence[
+        tuple[database.Database,
+              vpg_config_module.VerificationPayloadGeneratorConfig]],
+    encryption_key: str | None = None,
+    salt: bytes | None = None,
   ):
   """Generates the corresponding verification payload from the given HWID DBs.
 
@@ -1083,10 +1083,10 @@ def GenerateVerificationPayload(
 
   def _CollectPrimaryIdentifiers(
       model: str,
-      grouped_comp_vp_piece: Mapping[int, List[
-          Tuple[str, ComponentVerificationPayloadPiece]]],
+      grouped_comp_vp_piece: Mapping[
+          int, list[tuple[str, ComponentVerificationPayloadPiece]]],
       grouped_primary_comp_name: Mapping[int, str],
-  ) -> Dict[Tuple[str, str], str]:
+  ) -> dict[tuple[str, str], str]:
     """Collect the mappings from grouped comp_vp_pieces.
 
     This function extracts the required fields (category, component name, and
@@ -1094,7 +1094,7 @@ def GenerateVerificationPayload(
     ComponentVerificationPayloadPiece which contains unnecessary information.
     """
 
-    primary_identifiers: Dict[Tuple[str, str], str] = {}
+    primary_identifiers: dict[tuple[str, str], str] = {}
 
     for (hash_value,
          hwid_category_and_comp_vp_piece_list) in grouped_comp_vp_piece.items():
@@ -1164,12 +1164,13 @@ def GenerateVerificationPayload(
 
       probe_config.AddComponentProbeStatement(vp_piece.probe_statement)
 
-  def _Encrypt(data: str, key: str, salt: Optional[bytes]) -> str:
+  def _Encrypt(data: str, key: str, salt: bytes | None) -> str:
     return crypto_utils.AES256Encrypt(data.encode(), key, salt).decode()
 
   error_msgs = []
   generated_file_contents = {}
-  primary_identifiers: DefaultDict[str, Dict] = collections.defaultdict(dict)
+  primary_identifiers: collections.defaultdict[str, dict] = (
+      collections.defaultdict(dict))
 
   hw_verification_spec = hardware_verifier_pb2.HwVerificationSpec()
   multi_exp_categories = GetMultiExpectedFieldsCategories()
@@ -1309,8 +1310,8 @@ def RunCommand(
     *,
     generic_probe_statement_override_keys: Sequence[str],
     encrypted_models: Sequence[str],
-    generic_probe_statement_override_path: Optional[str],
-    encryption_key: Optional[str] = None,
+    generic_probe_statement_override_path: str | None,
+    encryption_key: str | None = None,
     nosalt: bool = False,
     for_testing: bool = False,
 ):

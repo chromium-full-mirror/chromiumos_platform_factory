@@ -4,8 +4,8 @@
 """Defines available actions for HWIDv3 DB."""
 
 import collections
+from collections.abc import Mapping, Sequence
 import logging
-from typing import DefaultDict, List, Mapping, Optional, Sequence
 
 from cros.factory.hwid.service.appengine.data import avl_metadata_util
 from cros.factory.hwid.service.appengine.data.converter import converter_utils
@@ -38,8 +38,8 @@ class HWIDV3Action(hwid_action.HWIDAction):
   def _RuntimeHWIDToComponents(
       self, runtime_hwid_comps: runtime_hwid_utils.RuntimeHWIDComponents
   ) -> Mapping[str, Sequence[str]]:
-    runtime_components: DefaultDict[str,
-                                    List[str]] = collections.defaultdict(list)
+    runtime_components: collections.defaultdict[str, list[str]] = (
+        collections.defaultdict(list))
     for comp_cls, comp_list in runtime_hwid_comps.component_positions.items():
       if comp_cls == 'camera':
         comp_cls = self._preproc_data.database.GetCameraComponentClass()
@@ -80,10 +80,10 @@ class HWIDV3Action(hwid_action.HWIDAction):
     return runtime_components
 
   def GetBOMAndConfigless(
-      self, hwid_string: str, verbose: Optional[bool] = False,
-      vpg_config: Optional[
-          vpg_config_module.VerificationPayloadGeneratorConfig] = None,
-      require_vp_info: Optional[bool] = False):
+      self, hwid_string: str, verbose: bool | None = False,
+      vpg_config: (
+          vpg_config_module.VerificationPayloadGeneratorConfig | None) = None,
+      require_vp_info: bool | None = False):
     runtime_comps: Mapping[str, Sequence[str]] = {}
     try:
       hwid_v3_string, runtime_hwid_comps = (
@@ -126,16 +126,15 @@ class HWIDV3Action(hwid_action.HWIDAction):
 
   def AnalyzeDBEditableSection(
       self,
-      draft_db_editable_section: Optional[hwid_db_data.HWIDDBData],
+      draft_db_editable_section: hwid_db_data.HWIDDBData | None,
       derive_fingerprint_only: bool,
       require_hwid_db_lines: bool,
       vpg_targets_data_manager: vpg_targets_data.VPGTargetsDataManager,
       internal: bool = False,
-      avl_converter: Optional[converter_utils.AVLConverter] = None,
-      hwid_bundle_checksum: Optional[str] = None,
-      avl_metadata_manager: Optional[
-          avl_metadata_util.AVLMetadataManager] = None,
-      device_metadata: Optional[hwid_api_messages_pb2.DeviceMetadata] = None,
+      avl_converter: converter_utils.AVLConverter | None = None,
+      hwid_bundle_checksum: str | None = None,
+      avl_metadata_manager: avl_metadata_util.AVLMetadataManager | None = None,
+      device_metadata: hwid_api_messages_pb2.DeviceMetadata | None = None,
   ) -> hwid_action.DBEditableSectionAnalysisReport:
     return self._ss_helper.AnalyzeDBEditableSection(
         draft_db_editable_section, derive_fingerprint_only,
@@ -157,7 +156,7 @@ class HWIDV3Action(hwid_action.HWIDAction):
     return self._ss_helper.PatchHeader(hwid_db_content)
 
   def GetComponents(
-      self, with_classes: Optional[List[str]] = None
+      self, with_classes: list[str] | None = None
   ) -> Mapping[str, Mapping[str, database.ComponentInfo]]:
     comps = {}
     db = self.GetDBV3()
@@ -184,6 +183,6 @@ class HWIDV3Action(hwid_action.HWIDAction):
 
   def GenerateBatteryConfigMetadata(
       self, battery_config_fetcher: hwid_action.IBatteryConfigFetcher
-  ) -> Optional[bundles_pb2.BundleMetadata.BatteryConfig]:
+  ) -> bundles_pb2.BundleMetadata.BatteryConfig | None:
     """See base class."""
     return self._ss_helper.GenerateBatteryConfigMetadata(battery_config_fetcher)
