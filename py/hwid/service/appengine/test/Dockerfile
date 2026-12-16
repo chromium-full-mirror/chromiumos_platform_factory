@@ -56,4 +56,4 @@ ENV START_SERVER_SCRIPT="${workdir}/start_server.sh"
 ENV CROS_REGIONS_DATABASE="${workdir}/hwid/resource/cros-regions.json"
 
 
-CMD bash "${START_SERVER_SCRIPT}" "${DEPLOYMENT_TYPE}"
+CMD ["/bin/sh", "-c", "exec bash \"${START_SERVER_SCRIPT}\" \"${DEPLOYMENT_TYPE}\""]

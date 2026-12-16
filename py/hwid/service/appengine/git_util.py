@@ -4,6 +4,7 @@
 
 import base64
 import collections
+import collections.abc
 import contextlib
 import datetime
 import enum
@@ -24,7 +25,7 @@ from dulwich import client as dw_client  # type: ignore #TODO(b/338318729) Fixit
 from dulwich import errors as dw_errors
 from dulwich import objects as dw_objects
 from dulwich import porcelain
-from dulwich import refs as dw_refs
+from dulwich import protocol as dw_protocol
 from dulwich import repo as dw_repo
 import google.auth  # type: ignore #TODO(b/338318729) Fixit!
 from google.auth import impersonated_credentials
@@ -250,6 +251,16 @@ class GitUtilNoModificationException(GitUtilException):
   """Raised if no modification is made for commit."""
 
 
+def _LookupTreePath(repo: 'MemoryRepo',
+                    path: Union[str, bytes]) -> Tuple[int, bytes]:
+  """Resolves a path in the HEAD tree of `repo`."""
+  head_commit = repo[HEAD]
+  root = repo[head_commit.tree]
+  # Strip leading/trailing slashes so root ('/') resolves as b'', matching
+  # dulwich 0.20.x behavior instead of raising ValueError in 1.x.
+  return root.lookup_path(repo.get_object, _B(path).strip(b'/'))
+
+
 class GitFilesystemAdapter(filesystem_adapter.IFileSystemAdapter):
 
   def __init__(self, memory_repo):
@@ -274,10 +285,8 @@ class GitFilesystemAdapter(filesystem_adapter.IFileSystemAdapter):
   def _ReadFile(self, path: str,
                 encoding: Optional[str] = 'utf-8') -> Union[str, bytes]:
     """See base class."""
-    head_commit = self._memory_repo[HEAD]
-    root = self._memory_repo[head_commit.tree]
     try:
-      mode, sha = root.lookup_path(self._memory_repo.get_object, _B(path))
+      mode, sha = _LookupTreePath(self._memory_repo, path)
     except KeyError:
       raise GitFileNotFoundException(f'Path {path!r} is not a file.') from None
     if mode != NORMAL_FILE_MODE:
@@ -306,7 +315,7 @@ class GitFilesystemAdapter(filesystem_adapter.IFileSystemAdapter):
     return ret
 
 
-class MemoryRepo(dw_repo.MemoryRepo):
+class MemoryRepo(dw_repo.MemoryRepo):  # pylint: disable=abstract-method
   """Enhance MemoryRepo with push ability."""
 
   def __init__(self, auth_cookie, *args, **kwargs):
@@ -328,10 +337,15 @@ class MemoryRepo(dw_repo.MemoryRepo):
 
     client = dw_client.HttpGitClient.from_parsedurl(
         parsed, config=self.get_config_stack(), pool_manager=pool_manager)
-    fetch_result = client.fetch(
-        parsed.path, self, determine_wants=lambda mapping:
-        [mapping[REF_HEADS_PREFIX + _B(branch)]], depth=1)
-    stripped_refs = dw_refs.strip_peeled_refs(fetch_result.refs)
+    want_ref = REF_HEADS_PREFIX + _B(branch)
+
+    def _DetermineWants(mapping, depth=None):
+      del depth
+      return [mapping[want_ref]]
+
+    fetch_result = client.fetch(parsed.path, self,
+                                determine_wants=_DetermineWants, depth=1)
+    stripped_refs = dw_protocol.strip_peeled_refs(fetch_result.refs)
     branches = {
         n[len(REF_HEADS_PREFIX):]: v
         for (n, v) in stripped_refs.items()
@@ -506,10 +520,8 @@ class MemoryRepo(dw_repo.MemoryRepo):
       path.  if the entry is a directory, content will be None instead.
     """
 
-    head_commit = self[HEAD]
-    root = self[head_commit.tree]
     try:
-      mode, sha = root.lookup_path(self.get_object, _B(path))
+      mode, sha = _LookupTreePath(self, path)
     except KeyError as ex:
       raise GitUtilException(f'Path {path!r} not found.') from ex
     if mode not in (None, DIR_MODE):  # None for root directory
@@ -528,10 +540,8 @@ class MemoryRepo(dw_repo.MemoryRepo):
     Returns:
       A bool value indicating whether the path exists or not.
     """
-    head_commit = self[HEAD]
-    root = self[head_commit.tree]
     try:
-      root.lookup_path(self.get_object, _B(path))
+      _LookupTreePath(self, path)
     except (KeyError, dw_errors.NotTreeError):
       return False
     return True
@@ -621,7 +631,7 @@ def CreateOrPatchCL(
 
   Raises:
     GitUtilNoModificationException if no modification is made for commit.
-    GitUtilException if error occurs while querying the Gerrit API.
+    GitUtilException if error occurs while pushing or querying the Gerrit API.
   """
   if repo is None:
     repo = MemoryRepo(auth_cookie=auth_cookie)
@@ -666,9 +676,20 @@ def CreateOrPatchCL(
     target_branch += '%' + ','.join(options)
 
   stderr = io.BytesIO()
-  porcelain.push(repo, gerrit_review_url, HEAD + b':' + _B(target_branch),
-                 errstream=stderr,
-                 pool_manager=_CreatePoolManager(cookie=repo.auth_cookie))
+  push_result = porcelain.push(
+      repo, gerrit_review_url, HEAD + b':' + _B(target_branch),
+      errstream=stderr,
+      pool_manager=_CreatePoolManager(cookie=repo.auth_cookie))
+  ref_status = getattr(push_result, 'ref_status', None)
+  if isinstance(ref_status, collections.abc.Mapping):
+    failed_refs = {
+        ref.decode('utf-8', 'replace') if isinstance(ref, bytes) else ref: err
+        for ref, err in ref_status.items()
+        if err is not None
+    }
+    if failed_refs:
+      raise GitUtilException(
+          f'Failed to push refs to {gerrit_review_url!r}: {failed_refs}')
 
   def _ParseCLNumber(message):
     pattern = re.sub(r'googlesource\.com/', 'googlesource.com/c/',

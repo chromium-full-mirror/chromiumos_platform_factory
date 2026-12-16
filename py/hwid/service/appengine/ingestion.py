@@ -282,7 +282,8 @@ class IngestionRPCProvider(_HWIDIngestionProtoRPCShardBase):  # type: ignore #TO
     limit_boards = set(request.limit_boards)
     # The following three flags are mutually exclusive.
     is_board_batch_task = request.is_board_batch_task
-    is_main_cron_task = not (is_board_batch_task or limit_models or limit_boards)
+    is_main_cron_task = not (is_board_batch_task or limit_models or
+                             limit_boards)
     is_e2e = not is_main_cron_task and not is_board_batch_task
 
     force_push = request.force_push

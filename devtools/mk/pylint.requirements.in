@@ -1,4 +1,4 @@
-dulwich==0.20.50
+dulwich==1.2.22
 Flask==1.1.4
 google-api-python-client==1.9.3
 google-cloud-bigquery==3.13.0
