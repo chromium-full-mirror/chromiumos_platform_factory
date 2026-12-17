@@ -12,4 +12,5 @@ packaging==20.9
 pylint==3.3.2
 pycryptodome==3.7.3
 redis==3.3.11
+setuptools==78.1.1
 spyne==2.14.0
