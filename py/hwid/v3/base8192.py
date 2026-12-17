@@ -60,7 +60,10 @@ class Base8192:
     Returns:
       A base8192-encoded string.
     """
-    assert cls.GetPaddingLength(len(binary_string)) == 0
+    if cls.GetPaddingLength(len(binary_string)) != 0:
+      raise ValueError(
+          f'Invalid binary string length {len(binary_string)}: '
+          f'{binary_string!r}')
 
     result = []
     for index in range(0, len(binary_string), cls.BASE8192_BIT_WIDTH):
@@ -91,7 +94,10 @@ class Base8192:
     Returns:
       A binary string.
     """
-    assert len(base8192_string) % 3 == 1
+    if len(base8192_string) % 3 != 1:
+      raise ValueError(
+          f'Invalid base8192 string length {len(base8192_string)}: '
+          f'{base8192_string!r}')
 
     result = []
     for index in range(0, len(base8192_string), 3):

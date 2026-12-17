@@ -4,7 +4,10 @@
 # found in the LICENSE file.
 
 import unittest
+from unittest import mock
 
+from cros.factory.hwid.v3 import base32
+from cros.factory.hwid.v3 import base8192
 from cros.factory.hwid.v3 import common
 from cros.factory.hwid.v3 import identity
 from cros.factory.hwid.v3.identity import Identity
@@ -42,6 +45,12 @@ class GetImageIdFromEncodedStringTest(unittest.TestCase):
         common.HWIDException, identity.GetImageIdFromEncodedString, '')
     self.assertRaises(
         common.HWIDException, identity.GetImageIdFromEncodedString, 'PROJ')
+    self.assertRaises(
+        common.HWIDException, identity.GetImageIdFromEncodedString, 'PROJ    ')
+
+  def testBadHeaderChar(self):
+    self.assertRaises(
+        common.HWIDException, identity.GetImageIdFromEncodedString, 'PROJ 888')
 
 
 class _Sample(dict):
@@ -152,6 +161,13 @@ class IdentityGenerateFromBinaryStringTest(unittest.TestCase,
     # The binary string should contains only '0's and '1's.
     self.doTestInvalid(_SAMPLES[0], components_bitset='0010200010')
 
+  def testEncodeValueError(self):
+    for sample, base_cls in ((_SAMPLES[0], base32.Base32),
+                             (_SAMPLES[2], base8192.Base8192)):
+      with mock.patch.object(base_cls, 'Encode', side_effect=ValueError):
+        self.doTestInvalid(
+            sample, expected_regex=r'The given bit_payload .* is invalid\.')
+
 
 class IdentityGenerateFromEncodedStringTest(unittest.TestCase,
                                             _AbstractIdentityGeneratorTest):
@@ -188,6 +204,27 @@ class IdentityGenerateFromEncodedStringTest(unittest.TestCase,
     self.doTestInvalid(_SAMPLES[2], expected_regex=expected_regex,
                        encoded_string=encoded_string)
 
+  def testBadEncodedComponentsLength(self):
+    # Valid checksums but invalid base8192 lengths (len(components) % 3 != 1).
+    for encoded_string, components in (('PROJ-ZZCR AB-5V', 'AB'),
+                                       ('PROJ-ZZCR ABC-3O', 'ABC')):
+      self.doTestInvalid(
+          _SAMPLES[2],
+          expected_regex=rf"The given encoded_components '{components}' is "
+          r'invalid\.', encoded_string=encoded_string)
+
+  def testBadEncodedComponentsChars(self):
+    # Valid checksums and lengths, but invalid alphabet characters.
+    for sample, encoded_string, components in (
+        (_SAMPLES[0], 'PROJ-ZZCR A8AA-BC', 'A8AA'),
+        (_SAMPLES[2], 'PROJ-ZZCR AAA-A95', 'AAAA'),
+        (_SAMPLES[2], 'PROJ-ZZCR 82A-A9C', '82AA'),
+    ):
+      self.doTestInvalid(
+          sample,
+          expected_regex=rf"The given encoded_components '{components}' is "
+          r'invalid\.', encoded_string=encoded_string)
+
 
 class EncodePrefixAndBitPayloadTest(unittest.TestCase):
 
@@ -197,6 +234,22 @@ class EncodePrefixAndBitPayloadTest(unittest.TestCase):
         bit_payload='00101 110 1'.replace(' ', ''))
 
     self.assertEqual(actual_hwid, 'THEPROJNAME-ABCD F8Q-A66')
+
+  def testInvalidBitPayload(self):
+    with self.assertRaisesRegex(common.HWIDException,
+                                r"The given bit_payload '00101abc' is "
+                                r'invalid\.'):
+      identity.EncodePrefixAndBitPayload(_BASE8192, 'THEPROJNAME',
+                                         brand_code='ABCD',
+                                         bit_payload='00101abc')
+
+  def testEncodeValueError(self):
+    with mock.patch.object(base8192.Base8192, 'Encode', side_effect=ValueError):
+      with self.assertRaisesRegex(common.HWIDException,
+                                  r'The given bit_payload .* is invalid\.'):
+        identity.EncodePrefixAndBitPayload(_BASE8192, 'THEPROJNAME',
+                                           brand_code='ABCD',
+                                           bit_payload='001011101')
 
 
 if __name__ == '__main__':

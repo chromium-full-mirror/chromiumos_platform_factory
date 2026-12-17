@@ -94,7 +94,11 @@ class _IdentityConverter:
 
   def _EncodeBitPayload(self, bit_payload: str) -> str:
     total_len = len(bit_payload) + self._base.GetPaddingLength(len(bit_payload))
-    return self._base.Encode(bit_payload.ljust(total_len, '0'))
+    try:
+      return self._base.Encode(bit_payload.ljust(total_len, '0'))
+    except ValueError as e:
+      raise common.HWIDException(
+          f'The given bit_payload {bit_payload!r} is invalid.') from e
 
   def _BuildBitPayload(self, encoding_pattern_index: int, image_id: int,
                        components_bitset: str) -> str:
@@ -104,7 +108,11 @@ class _IdentityConverter:
 
   def DecodeComponentsFields(self, encoded_string):
     """Decode encodeded components string to components bitset"""
-    binary_string = self._base.Decode(encoded_string).rstrip('0')
+    try:
+      binary_string = self._base.Decode(encoded_string).rstrip('0')
+    except (ValueError, KeyError) as e:
+      raise common.HWIDException(
+          f'The given encoded_components {encoded_string!r} is invalid.') from e
 
     _VerifyPart(lambda val: len(val) > common.HEADER_BIT_LENGTH,
                 'binary_string', binary_string)
@@ -241,8 +249,13 @@ def GetImageIdFromEncodedString(encoded_string):
   _VerifyProjectPart(project)
   _VerifyPart(lambda val: len(val) > 2,
               'encoded_body+checksum', encoded_body_and_checksum)
-  components_field = encoded_body_and_checksum.split()[-1]
-  return common.HEADER_ALPHABET.index(components_field[0]) & 0x0f
+  try:
+    components_field = encoded_body_and_checksum.split()[-1]
+    return common.HEADER_ALPHABET.index(components_field[0]) & 0x0f
+  except (ValueError, IndexError) as e:
+    raise common.HWIDException(
+        f'The given encoded_body+checksum {encoded_body_and_checksum!r} is '
+        'invalid.') from e
 
 
 class Identity:

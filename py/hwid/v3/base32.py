@@ -49,7 +49,10 @@ class Base32:
     Returns:
       A base32-encoded string.
     """
-    assert cls.GetPaddingLength(len(binary_string)) == 0
+    if cls.GetPaddingLength(len(binary_string)) != 0:
+      raise ValueError(
+          f'Invalid binary string length {len(binary_string)}: '
+          f'{binary_string!r}')
     result = []
     for i in range(0, len(binary_string), cls.BASE32_BIT_WIDTH):
       result.append(cls.BASE32_ALPHABET[int(

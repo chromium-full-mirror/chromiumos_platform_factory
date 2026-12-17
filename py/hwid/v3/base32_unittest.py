@@ -20,10 +20,16 @@ class Base32Test(unittest.TestCase):
     self.assertEqual('A', Base32.Encode('00000'))
     self.assertEqual('7', Base32.Encode('11111'))
     self.assertEqual('FI', Base32.Encode('0010101000'))
+    for bad_binary in ('0', '0000'):
+      with self.assertRaises(ValueError):
+        Base32.Encode(bad_binary)
 
   def testDecode(self):
     self.assertEqual('00000', Base32.Decode('a'))
     self.assertEqual('0010101000', Base32.Decode('FI'))
+    for bad_chars in ('8', 'A9'):
+      with self.assertRaises(KeyError):
+        Base32.Decode(bad_chars)
 
   def testChecksum(self):
     self.assertEqual('5L', Base32.Checksum('FOO'))

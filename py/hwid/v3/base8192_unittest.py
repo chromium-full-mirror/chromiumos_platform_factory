@@ -26,10 +26,19 @@ class Base8192Test(unittest.TestCase):
     self.assertEqual('76AA', Base8192.Encode('111111000000000000'))
     self.assertEqual('F4AA', Base8192.Encode('001010100000000000'))
     self.assertEqual('F67D', Base8192.Encode('001011001111100011'))
+    for bad_binary in ('', '0', '0000', '000000'):
+      with self.assertRaises(ValueError):
+        Base8192.Encode(bad_binary)
 
   def testDecode(self):
     self.assertEqual('001011001111100000', Base8192.Decode('F67A'))
     self.assertEqual('001000000000000000', Base8192.Decode('e2aa'))
+    for bad_length in ('', 'AA', 'AAA'):
+      with self.assertRaises(ValueError):
+        Base8192.Decode(bad_length)
+    for bad_chars in ('AAAA', '82AA'):
+      with self.assertRaises(KeyError):
+        Base8192.Decode(bad_chars)
 
   def testChecksum(self):
     self.assertEqual('7L', Base8192.Checksum('FOO'))
