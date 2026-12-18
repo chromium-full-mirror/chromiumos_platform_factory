@@ -1,5 +1,5 @@
 dulwich==1.2.22
-Flask==1.1.4
+Flask==2.3.3
 google-api-python-client==1.9.3
 google-cloud-bigquery==3.13.0
 google-cloud-firestore==2.13.1
